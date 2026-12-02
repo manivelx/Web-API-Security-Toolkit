@@ -160,14 +160,15 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			return nil, fmt.Errorf("create request: %w", err)
 		}
 		resp, err := c.http.Do(req)
-		requestCancel()
 		if err != nil {
+			requestCancel()
 			return nil, fmt.Errorf("HTTP request failed: %w", err)
 		}
 
 		if isRedirect(resp.StatusCode) {
 			location := resp.Header.Get("Location")
 			_ = resp.Body.Close()
+			requestCancel()
 			if location == "" {
 				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: decision.URL.String(), Redirects: redirects}, nil
 			}
@@ -185,6 +186,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 
 		body, readErr := io.ReadAll(io.LimitReader(resp.Body, c.maxResponseBytes+1))
 		closeErr := resp.Body.Close()
+		requestCancel()
 		if readErr != nil {
 			return nil, fmt.Errorf("read response: %w", readErr)
 		}
