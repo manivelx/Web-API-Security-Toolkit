@@ -47,7 +47,7 @@ type destinationKey struct{}
 type pinnedDestination struct {
 	host string
 	port uint16
-	ip   netip.Addr
+	ips  []netip.Addr
 }
 
 type Client struct {
@@ -159,7 +159,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			return nil, err
 		}
 
-		ip, err := c.resolveAndAuthorize(totalCtx, decision.Host)
+		ips, err := c.resolveAndAuthorize(totalCtx, decision.Host)
 		if err != nil {
 			return nil, err
 		}
@@ -167,7 +167,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 		requestCtx = context.WithValue(requestCtx, destinationKey{}, pinnedDestination{
 			host: decision.Host,
 			port: decision.Port,
-			ip:   ip,
+			ips:  ips,
 		})
 		req, err := http.NewRequestWithContext(requestCtx, method, decision.URL.String(), nil)
 		if err != nil {
@@ -231,30 +231,30 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 	}
 }
 
-func (c *Client) resolveAndAuthorize(ctx context.Context, host string) (netip.Addr, error) {
+func (c *Client) resolveAndAuthorize(ctx context.Context, host string) ([]netip.Addr, error) {
 	if addr, err := netip.ParseAddr(host); err == nil {
 		addr = addr.Unmap()
 		if err := c.policy.AuthorizeIP(addr); err != nil {
-			return netip.Addr{}, fmt.Errorf("destination IP denied: %w", err)
+			return nil, fmt.Errorf("destination IP denied: %w", err)
 		}
-		return addr, nil
+		return []netip.Addr{addr}, nil
 	}
 	ips, err := c.resolver.LookupNetIP(ctx, "ip", host)
 	if err != nil {
-		return netip.Addr{}, fmt.Errorf("resolve target host: %w", err)
+		return nil, fmt.Errorf("resolve target host: %w", err)
 	}
 	if len(ips) == 0 {
-		return netip.Addr{}, ErrNoDNSAnswers
+		return nil, ErrNoDNSAnswers
 	}
 	normalised := make([]netip.Addr, 0, len(ips))
 	for _, ip := range ips {
 		ip = ip.Unmap()
 		if err := c.policy.AuthorizeIP(ip); err != nil {
-			return netip.Addr{}, fmt.Errorf("DNS answer %s denied: %w", ip, err)
+			return nil, fmt.Errorf("DNS answer %s denied: %w", ip, err)
 		}
 		normalised = append(normalised, ip)
 	}
-	return normalised[0], nil
+	return normalised, nil
 }
 
 func (c *Client) dialPinned(ctx context.Context, network, address string) (net.Conn, error) {
@@ -267,16 +267,30 @@ func (c *Client) dialPinned(ctx context.Context, network, address string) (net.C
 		return nil, fmt.Errorf("invalid dial address")
 	}
 	port, err := strconv.Atoi(portText)
-	if err != nil || uint16(port) != pinned.port {
+	if err != nil || port < 1 || port > 65535 || uint16(port) != pinned.port {
 		return nil, fmt.Errorf("dial port does not match validated scope")
 	}
 	if host != pinned.host {
 		return nil, fmt.Errorf("dial host does not match validated scope")
 	}
-	if err := c.policy.AuthorizeIP(pinned.ip); err != nil {
-		return nil, fmt.Errorf("pinned destination no longer satisfies policy: %w", err)
+	var lastErr error
+	for _, ip := range pinned.ips {
+		if err := c.policy.AuthorizeIP(ip); err != nil {
+			return nil, fmt.Errorf("pinned destination no longer satisfies policy: %w", err)
+		}
+		conn, err := c.dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), portText))
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 	}
-	return c.dialer.DialContext(ctx, network, net.JoinHostPort(pinned.ip.String(), portText))
+	if lastErr == nil {
+		return nil, ErrNoDNSAnswers
+	}
+	return nil, lastErr
 }
 
 func (c *Client) reserveRequest(ctx context.Context) error {
