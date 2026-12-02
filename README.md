@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="./logo.svg" width="72" height="72" alt="Web API request boundary" />
+  <img src="./logo.svg" width="96" height="96" alt="Web API request boundary" />
 </p>
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
 <p align="center"><sub>DEFERRED · NOT IMPLEMENTED</sub></p>
 <p align="center">
-  <img src="https://img.shields.io/badge/Go_%C2%B7_Planned-3B82F6?style=flat-square&labelColor=20232a&logo=go&logoColor=white" alt="Go · Planned" />
-  <img src="https://img.shields.io/badge/OpenAPI_%C2%B7_Planned-22A6C8?style=flat-square&labelColor=20232a" alt="OpenAPI · Planned" />
-  <img src="https://img.shields.io/badge/OWASP_API_Security_%C2%B7_Planned-F59E0B?style=flat-square&labelColor=20232a" alt="OWASP API Security · Planned" />
-  <img src="https://img.shields.io/badge/Scope_Enforcement_%C2%B7_Planned-8B78D6?style=flat-square&labelColor=20232a" alt="Scope Enforcement · Planned" />
+  <img src="https://img.shields.io/badge/Go_%C2%B7_Planned-3B82F6?style=for-the-badge&labelColor=20232a&logo=go&logoColor=white" alt="Go · Planned" />
+  <img src="https://img.shields.io/badge/OpenAPI_%C2%B7_Planned-22A6C8?style=for-the-badge&labelColor=20232a" alt="OpenAPI · Planned" />
+  <img src="https://img.shields.io/badge/OWASP_API_Security_%C2%B7_Planned-F59E0B?style=for-the-badge&labelColor=20232a" alt="OWASP API Security · Planned" />
+  <img src="https://img.shields.io/badge/Scope_Enforcement_%C2%B7_Planned-8B78D6?style=for-the-badge&labelColor=20232a" alt="Scope Enforcement · Planned" />
 </p>
 
 A planned Go toolkit for authorised web-application and API assessment. Its defining design constraint is central scope enforcement, with passive checks by default and redacted, reviewable evidence. This project is deferred; no scanner is implemented.
