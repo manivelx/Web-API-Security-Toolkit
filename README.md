@@ -1,94 +1,51 @@
-<p align="center">
-  <img src="./readme-banner.svg" alt="Web &amp; API Security Toolkit — GO TOOLING · SCOPE POLICY · PASSIVE CHECKS · REDACTED EVIDENCE" width="100%" />
-</p>
+# ⌁ Web & API Security Toolkit
 
-<p align="center"><strong>A planned Go-based toolkit for authorised web application and API security assessment, with enforced scope, safe checks, redacted evidence, and validated reporting.</strong></p>
+A planned Go toolkit for authorised web-application and API assessment, designed around enforced scope, safe defaults and evidence that can be reviewed.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/STAGE-DEFERRED-3B82F6?style=for-the-badge&labelColor=171717" alt="STAGE: DEFERRED" />
-  <img src="https://img.shields.io/badge/LANGUAGE-GO___PLANNED-22D3EE?style=for-the-badge&labelColor=171717" alt="LANGUAGE: GO · PLANNED" />
-  <img src="https://img.shields.io/badge/APPROACH-SCOPE-FIRST_SECURITY-F59E0B?style=for-the-badge&labelColor=171717" alt="APPROACH: SCOPE-FIRST SECURITY" />
-</p>
+**Status: deferred.** This repository is a planning placeholder; no scanner or assessment engine is implemented.
 
-<p align="center">
-  <a href="https://github.com/manivelx/Web-API-Security-Toolkit"><img src="https://img.shields.io/badge/GITHUB-SOURCE-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub repository" /></a> &nbsp; <a href="https://manivelx.github.io"><img src="https://img.shields.io/badge/PORTFOLIO-MANIVELX.GITHUB.IO-EC4899?style=for-the-badge" alt="Portfolio website" /></a> &nbsp; <a href="https://www.linkedin.com/in/mr-manivel-r/"><img src="https://img.shields.io/badge/LINKEDIN-PROFILE-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn profile" /></a>
-</p>
+## Design priority: scope before requests
 
----
+Every assessment should begin with an explicit scope file defining permitted schemes, hosts, ports, methods, exclusions, request budgets, rate limits and timeouts.
 
-**Status:** Deferred — later portfolio phase.  
-**Planned language:** Go.  
-**Current implementation:** None.
+A single policy-enforcing HTTP client should own all outbound assessment requests. It must revalidate redirects and resolved IP addresses, reject out-of-scope destinations, and prevent accidental access to link-local or cloud metadata services unless a dedicated lab explicitly permits them.
 
-<h2 align="center">• purpose •</h2>
+## Assessment modes
 
-Web & API Security Toolkit is intended to provide a disciplined assessment workflow for systems the operator owns or is explicitly authorised to test. Its differentiator is not replacing established scanners. It is enforcing assessment scope and safe defaults, collecting redacted evidence, distinguishing candidate findings from validated vulnerabilities, and producing clear reports.
+**Passive by default**
 
-This project is intentionally deferred while AdaptShield, the AD Attack & Detection Lab, and Linux Sentinel receive priority.
+- Security headers and cookie attributes.
+- CORS behaviour and TLS metadata.
+- Version banners and verbose error responses.
+- OpenAPI path, method, parameter and schema inventory.
 
-<h2 align="center">• planned capabilities •</h2>
+**Active checks only by explicit opt-in**
 
-### Scope enforcement
-- Require an explicit scope configuration with allowed schemes, hosts, ports, methods, exclusions, request budgets, rate limits, and timeouts.
-- Reject requests outside the approved scope.
-- Revalidate every redirect.
-- Resolve and validate destination IPs to reduce DNS-rebinding and internal-address bypass risks.
-- Block link-local and cloud-metadata destinations unless a dedicated lab explicitly allows them.
-
-### Passive assessment
-- Inspect security headers, cookie flags, CORS behaviour, TLS metadata, version banners, and verbose error responses.
-- Keep passive checks as the default.
-
-### API inventory
-- Import OpenAPI documents.
-- Inventory paths, methods, parameters, schemas, and declared authentication requirements.
-- Identify review candidates; do not present specification hints as confirmed vulnerabilities.
-
-### Opt-in active checks
-- Run only when explicitly enabled and against an authorised lab.
-- Keep request rate, total request count, response size, and time bounded.
+- Run against an authorised lab or approved target.
+- Bound request rate, total requests, response size and execution time.
 - Require separate confirmation for state-changing operations.
-- Treat access-control results as candidates until validated.
+- Treat access-control observations as candidates until manually validated.
 
-### Evidence and reporting
-- Redact credentials, cookies, tokens, API keys, and common personal-data patterns before writing evidence.
-- Deduplicate findings and map them to OWASP API Security Top 10 (2023) / CWE categories where justified.
-- Generate Markdown and JSON reports.
-- Mark imported third-party scanner results as unverified until validated.
+## Evidence handling
 
-<h2 align="center">• proposed architecture •</h2>
+The planned finding pipeline will deduplicate results, redact credentials and personal data, and produce Markdown and JSON reports. Scanner imports will remain unverified until independently validated. OWASP API Security Top 10 and CWE references will be attached only when supported.
 
-    scope.yaml
-      -> scope validator
-      -> policy-enforcing HTTP client
-      -> discovery / OpenAPI import
-      -> passive checks (default) / opt-in active checks
-      -> finding normalisation and deduplication
-      -> evidence redaction
-      -> validation workflow
-      -> Markdown / JSON reports
+## Proposed flow
 
-The policy-enforcing HTTP client must be the only code path that sends assessment requests.
+```text
+scope.yaml → scope validator → policy HTTP client
+           → discovery / OpenAPI inventory
+           → passive checks or opted-in active checks
+           → finding normalisation → evidence redaction
+           → validation → Markdown / JSON report
+```
 
-<h2 align="center">• planned technology direction •</h2>
+## Planned implementation
 
-- **Go:** CLI, HTTP client, scope enforcement, and check engine.
-- **OpenAPI:** endpoint and schema inventory.
-- **OWASP Juice Shop / crAPI:** intentionally vulnerable local lab targets.
-- **OWASP ZAP / Nuclei:** optional result import or integrations, not replacements for the toolkit's own validation.
-- **Go test:** unit and integration tests.
+Go is the intended language for the CLI, HTTP client, policy enforcement and check engine. OpenAPI provides API inventory. OWASP Juice Shop and crAPI are candidate local lab targets. ZAP or Nuclei may be optional import sources, not substitutes for validation.
 
-<h2 align="center">• safety requirements •</h2>
+## Non-negotiable boundaries
 
-- Explicit authorisation and scope are mandatory.
-- No unrestricted internet-wide scanning.
-- Passive checks are the default; active checks require explicit opt-in.
-- Redirects, DNS resolution, IP ranges, ports, methods, exclusions, budgets, and rate limits must be enforced centrally.
-- Do not send state-changing requests without a separate explicit lab-only approval.
-- Redact secrets and personal data from stored evidence.
-- Scanner output is a candidate, not a confirmed vulnerability.
-- Never target third-party systems without authorisation.
+No unrestricted internet-wide scanning. Authorisation and scope are mandatory. Redirects, DNS, IP ranges, ports, methods, exclusions and request budgets must be enforced centrally. Do not send state-changing requests without separate lab-only approval.
 
-<h2 align="center">• current status •</h2>
-
-This repository is a placeholder for a later project, not an implemented scanner. See ROADMAP.md for the deferred build sequence. No capability should be described as operational until implemented and tested.
+This work is deferred while AdaptShield, the AD Attack & Detection Lab and Linux Sentinel take priority. See [ROADMAP.md](ROADMAP.md).
