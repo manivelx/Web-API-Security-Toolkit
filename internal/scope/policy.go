@@ -98,9 +98,14 @@ func (p *Policy) AuthorizeURL(rawURL, method string) (Decision, error) {
 			return Decision{}, err
 		}
 	}
-	u.Host = net.JoinHostPort(u.Hostname(), strconv.Itoa(int(port)))
 	if (u.Scheme == "http" && port == 80) || (u.Scheme == "https" && port == 443) {
-		u.Host = u.Hostname()
+		if strings.Contains(host, ":") {
+			u.Host = "[" + host + "]"
+		} else {
+			u.Host = host
+		}
+	} else {
+		u.Host = net.JoinHostPort(host, strconv.Itoa(int(port)))
 	}
 	return Decision{URL: u, Host: host, Port: port, Method: method}, nil
 }
@@ -184,14 +189,22 @@ func validatePath(u *url.URL, excluded []string) error {
 }
 
 func isSpecialOrPrivate(addr netip.Addr) bool {
+	addr = addr.Unmap()
 	if addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast() ||
 		addr.IsLinkLocalMulticast() || addr.IsMulticast() || addr.IsUnspecified() {
 		return true
 	}
-	// IPv4 shared address space (100.64.0.0/10) is not IsPrivate in netip.
-	if addr.Is4() {
-		shared := netip.MustParsePrefix("100.64.0.0/10")
-		if shared.Contains(addr) {
+	// Explicitly classify shared, documentation, benchmarking, protocol,
+	// and reserved ranges as special-use. These require a deliberate lab
+	// allow-list entry just like RFC1918 and loopback addresses.
+	ranges := []string{
+		"100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24",
+		"192.88.99.0/24", "198.18.0.0/15", "198.51.100.0/24",
+		"203.0.113.0/24", "240.0.0.0/4",
+		"2001::/23", "2001:db8::/32", "2002::/16",
+	}
+	for _, raw := range ranges {
+		if netip.MustParsePrefix(raw).Contains(addr) {
 			return true
 		}
 	}
