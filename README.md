@@ -1,10 +1,10 @@
-<p align="center"><img src="./logo.svg" width="54" alt="Web &amp; API Security Toolkit symbol" /></p>
+<p align="center"><img src="./logo.svg" width="64" alt="Web &amp; API Security Toolkit symbol" /></p>
 <h1 align="center">Web &amp; API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
 <p align="center">
-<img src="https://img.shields.io/badge/Go_%C2%B7_planned-3B82F6?style=flat-square&labelColor=171717" alt="Go · planned" />
-<img src="https://img.shields.io/badge/OpenAPI_%C2%B7_planned-22D3EE?style=flat-square&labelColor=171717" alt="OpenAPI · planned" />
-<img src="https://img.shields.io/badge/OWASP_%C2%B7_planned-F59E0B?style=flat-square&labelColor=171717" alt="OWASP · planned" />
+<img src="https://img.shields.io/badge/Go_%C2%B7_planned-3B82F6?style=flat&labelColor=20232a" alt="Go · planned" />
+<img src="https://img.shields.io/badge/OpenAPI_%C2%B7_planned-22D3EE?style=flat&labelColor=20232a" alt="OpenAPI · planned" />
+<img src="https://img.shields.io/badge/OWASP_%C2%B7_planned-F59E0B?style=flat&labelColor=20232a" alt="OWASP · planned" />
 </p>
 
 A planned Go toolkit for authorised web-application and API assessment. Its defining design constraint is central scope enforcement, with passive checks by default and redacted, reviewable evidence. This project is deferred; no scanner is implemented.
