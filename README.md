@@ -1,10 +1,13 @@
-# ⌁ Web & API Security Toolkit
+<p align="center"><img src="./logo.svg" width="76" alt="Scope boundary mark" /></p>
+
+<h1 align="center">Web &amp; API Security Toolkit</h1>
+<p align="center"><strong>Scope before requests. Evidence before conclusions.</strong></p>
 
 A planned Go toolkit for authorised web-application and API assessment, designed around enforced scope, safe defaults and evidence that can be reviewed.
 
 **Status: deferred.** This repository is a planning placeholder; no scanner or assessment engine is implemented.
 
-## Design priority: scope before requests
+## Design priority — scope before requests
 
 Every assessment should begin with an explicit scope file defining permitted schemes, hosts, ports, methods, exclusions, request budgets, rate limits and timeouts.
 
@@ -19,7 +22,7 @@ A single policy-enforcing HTTP client should own all outbound assessment request
 - Version banners and verbose error responses.
 - OpenAPI path, method, parameter and schema inventory.
 
-**Active checks only by explicit opt-in**
+**Active checks require explicit opt-in**
 
 - Run against an authorised lab or approved target.
 - Bound request rate, total requests, response size and execution time.
@@ -30,7 +33,7 @@ A single policy-enforcing HTTP client should own all outbound assessment request
 
 The planned finding pipeline will deduplicate results, redact credentials and personal data, and produce Markdown and JSON reports. Scanner imports will remain unverified until independently validated. OWASP API Security Top 10 and CWE references will be attached only when supported.
 
-## Proposed flow
+## Intended request path
 
 ```text
 scope.yaml → scope validator → policy HTTP client
