@@ -148,7 +148,7 @@ func canonicalHost(host string) (string, error) {
 		}
 		return addr.Unmap().String(), nil
 	}
-	if net.ParseIP(host) != nil || (strings.Contains(host, ".") && strings.Trim(host, "0123456789.") == "") {
+	if net.ParseIP(host) != nil || strings.Trim(host, "0123456789.") == "" {
 		return "", fmt.Errorf("non-canonical or ambiguous IP literal")
 	}
 	if len(host) > 253 {
