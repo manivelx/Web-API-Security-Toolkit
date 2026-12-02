@@ -1,22 +1,28 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 0 BASELINE COMPLETE</sub></p>
-<p align="center">
-  <img src="https://img.shields.io/badge/Go-Implementation%20starting-3B82F6?style=for-the-badge&labelColor=20232a&logo=go&logoColor=white" alt="Go implementation starting" />
-  <img src="https://img.shields.io/badge/Scope%20Enforcement-First-8B78D6?style=for-the-badge&labelColor=20232a" alt="Scope enforcement first" />
-  <img src="https://img.shields.io/badge/Mode-Passive%20by%20default-22A6C8?style=for-the-badge&labelColor=20232a" alt="Passive by default" />
-</p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 1A IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
 ## Current status
 
 - Phase 0 architecture and threat model documented.
-- Phase 1 implementation blueprint documented.
-- Implementation has not yet started; no scanner or vulnerability checks are available.
+- Phase 1A: Go module, `wasp version`, offline `wasp scope validate`, strict YAML decoding, initial scope validation, example lab scope, and Go CI workflow added.
+- The policy-enforcing HTTP client is **not implemented yet**. No scanner or vulnerability checks are available.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
 See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 1 Blueprint](docs/implementation/PHASE-1-BLUEPRINT.md), and [ROADMAP.md](ROADMAP.md).
+
+## Quick start
+
+```sh
+go mod download
+go test ./...
+go run ./cmd/wasp version
+go run ./cmd/wasp scope validate --scope configs/scope.example.yaml
+```
+
+Scope validation is offline and sends no network traffic. The sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target.
 
 ## Design priority — scope before requests
 
@@ -42,19 +48,9 @@ A single policy-enforcing HTTP client owns all outbound assessment requests. Red
 
 Evidence must be redacted before persistence. Findings carry evidence references, confidence, and a lifecycle state (candidate, validated, or false positive). Imported scanner output remains unverified until independently reproduced through the policy client.
 
-## Intended request path
-
-```text
-scope.yaml → strict scope validator → policy HTTP client
-           → discovery / OpenAPI inventory
-           → passive checks or opted-in active checks
-           → finding normalisation → evidence redaction
-           → validation → Markdown / JSON report
-```
-
 ## Safety boundaries
 
-No unrestricted internet-wide scanning, credential attacks, destructive testing, or denial-of-service testing. Authorisation and explicit scope are mandatory. The initial transport phase is not a vulnerability scanner. TLS verification remains enabled; no implicit proxy, insecure TLS, or scope-bypass option is planned.
+No unrestricted internet-wide scanning, credential attacks, destructive testing, or denial-of-service testing. Authorisation and explicit scope are mandatory. The current CLI validates scope only; it does not send assessment traffic. TLS verification remains enabled; no implicit proxy, insecure TLS, or scope-bypass option is planned.
 
 ## Local labs
 
