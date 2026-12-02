@@ -1,14 +1,12 @@
-<h1 align="center">Web & API Security Toolkit</h1>
-
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=18&duration=2800&pause=900&color=3B82F6&center=true&vCenter=true&width=900&lines=GO%20%20%C2%B7%20%20OPENAPI%20%20%C2%B7%20%20SCOPE-ENFORCEMENT%20%20%C2%B7%20%20OWASP" alt="GO, OPENAPI, SCOPE-ENFORCEMENT, OWASP" />
+  <img src="./readme-banner.svg" alt="Web & API Security Toolkit — GO · ENFORCED SCOPE · PASSIVE CHECKS · REDACTED EVIDENCE" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/GO-171717?style=for-the-badge&labelColor=3B82F6" alt="GO" />
-  <img src="https://img.shields.io/badge/OPENAPI-171717?style=for-the-badge&labelColor=3B82F6" alt="OPENAPI" />
-  <img src="https://img.shields.io/badge/SCOPE-ENFORCEMENT-171717?style=for-the-badge&labelColor=3B82F6" alt="SCOPE ENFORCEMENT" />
+  <img src="https://img.shields.io/badge/Go-171717?style=for-the-badge&labelColor=3B82F6" alt="Go" />
+  <img src="https://img.shields.io/badge/OpenAPI-171717?style=for-the-badge&labelColor=3B82F6" alt="OpenAPI" />
   <img src="https://img.shields.io/badge/OWASP-171717?style=for-the-badge&labelColor=3B82F6" alt="OWASP" />
+  <img src="https://img.shields.io/badge/Scope_Enforcement-171717?style=for-the-badge&labelColor=3B82F6" alt="Scope Enforcement" />
 </p>
 
 <p align="center">
