@@ -62,7 +62,8 @@ func (p *Policy) AuthorizeURL(rawURL, method string) (Decision, error) {
 	if err != nil {
 		return Decision{}, fmt.Errorf("invalid URL: %w", err)
 	}
-	if u.Opaque != "" || u.Host == "" || u.User != nil || u.Fragment != "" || strings.HasSuffix(u.Host, ":") {
+	if u.Opaque != "" || u.Host == "" || u.User != nil || u.Fragment != "" ||
+		strings.Contains(rawURL, "#") || strings.HasSuffix(u.Host, ":") {
 		return Decision{}, fmt.Errorf("URL contains unsupported or ambiguous components")
 	}
 	u.Scheme = strings.ToLower(u.Scheme)
@@ -132,6 +133,10 @@ func (p *Policy) AuthorizeIP(addr netip.Addr) error {
 		return fmt.Errorf("invalid destination IP")
 	}
 	addr = addr.Unmap()
+	if addr.IsUnspecified() || addr.IsMulticast() ||
+		(addr.Is4() && addr == netip.MustParseAddr("255.255.255.255")) {
+		return fmt.Errorf("destination IP %s is never permitted", addr)
+	}
 	for _, raw := range p.scope.Network.DenyCIDRs {
 		prefix, _ := netip.ParsePrefix(raw)
 		if prefix.Contains(addr) {
@@ -186,8 +191,13 @@ func validatePath(u *url.URL, excluded []string) error {
 	if err != nil {
 		return fmt.Errorf("invalid escaped URL path")
 	}
-	if strings.ContainsAny(decoded, "\\\x00") {
-		return fmt.Errorf("URL path contains a forbidden character")
+	if strings.ContainsAny(decoded, "\\\x00") || strings.Contains(strings.ToLower(escaped), "%25") {
+		return fmt.Errorf("URL path contains a forbidden or ambiguous encoding")
+	}
+	for _, r := range decoded {
+		if r < 0x20 || r == 0x7f {
+			return fmt.Errorf("URL path contains a control character")
+		}
 	}
 	for _, segment := range strings.Split(decoded, "/") {
 		if segment == "." || segment == ".." {
