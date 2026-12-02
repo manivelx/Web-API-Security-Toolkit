@@ -166,7 +166,7 @@ func TestAuthorizeIPUnmapsIPv4MappedIPv6(t *testing.T) {
 }
 
 func TestAuthorizeIPRejectsSharedAndDocumentationRanges(t *testing.T) {
-	for _, raw := range []string{"100.64.0.1", "192.0.2.10", "198.18.0.1", "2001:db8::1"} {
+	for _, raw := range []string{"100.64.0.1", "192.0.2.10", "198.18.0.1", "2001:db8::1", "64:ff9b::c000:201", "3fff::1"} {
 		if err := testPolicy(t).AuthorizeIP(mustParseIP(t, raw)); err == nil {
 			t.Fatalf("expected special-use IP %s to be denied", raw)
 		}
