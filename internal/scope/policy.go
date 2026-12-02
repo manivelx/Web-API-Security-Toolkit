@@ -52,9 +52,10 @@ func (p *Policy) AuthorizeURL(rawURL, method string) (Decision, error) {
 	if err != nil {
 		return Decision{}, fmt.Errorf("invalid URL: %w", err)
 	}
-	if u.Opaque != "" || u.Host == "" || u.User != nil || u.Fragment != "" {
+	if u.Opaque != "" || u.Host == "" || u.User != nil || u.Fragment != "" || strings.HasSuffix(u.Host, ":") {
 		return Decision{}, fmt.Errorf("URL contains unsupported or ambiguous components")
 	}
+	u.Scheme = strings.ToLower(u.Scheme)
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return Decision{}, fmt.Errorf("scheme %q is not allowed", u.Scheme)
 	}
@@ -147,8 +148,8 @@ func canonicalHost(host string) (string, error) {
 		}
 		return addr.Unmap().String(), nil
 	}
-	if net.ParseIP(host) != nil {
-		return "", fmt.Errorf("non-canonical IP literal")
+	if net.ParseIP(host) != nil || (strings.Contains(host, ".") && strings.Trim(host, "0123456789.") == "") {
+		return "", fmt.Errorf("non-canonical or ambiguous IP literal")
 	}
 	if len(host) > 253 {
 		return "", fmt.Errorf("hostname is too long")
