@@ -182,7 +182,7 @@ Redact at minimum Authorization, Proxy-Authorization, Cookie, Set-Cookie, common
 
 - Language: Go.
 - CLI name: `wasp`.
-- Repository strategy: `main` protected from direct development; work on `development`.
+- Repository strategy: reserve `main` for reviewed integration; perform implementation on `development`. GitHub branch-protection settings were not changed.
 - Scope: authorised web and API assessments; local intentionally vulnerable labs for active testing.
 - Initial dependencies: prefer Go standard library; add a YAML parser and CLI library only where they materially improve strict validation and maintainability.
 - No direct changes to `main`; merge only through reviewed pull requests.
