@@ -78,3 +78,19 @@ func TestParseScopeRejectsInvalidCIDR(t *testing.T) {
 		t.Fatal("expected invalid CIDR to be rejected")
 	}
 }
+
+func TestParseScopeRejectsAmbiguousNumericHost(t *testing.T) {
+	for _, host := range []string{"127.1", "0127.0.0.1", "2130706433"} {
+		input := strings.Replace(validScope, "hosts: [localhost]", "hosts: ["+host+"]", 1)
+		if _, err := ParseScope([]byte(input)); err == nil {
+			t.Fatalf("expected ambiguous numeric host %q to be rejected", host)
+		}
+	}
+}
+
+func TestParseScopeRejectsNonCanonicalCIDR(t *testing.T) {
+	input := strings.Replace(validScope, "127.0.0.0/8", "127.0.0.1/8", 1)
+	if _, err := ParseScope([]byte(input)); err == nil {
+		t.Fatal("expected CIDR with host bits set to be rejected")
+	}
+}
