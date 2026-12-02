@@ -15,8 +15,6 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 
 Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
 
-Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
-
 See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 1 Blueprint](docs/implementation/PHASE-1-BLUEPRINT.md), and [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
@@ -26,6 +24,8 @@ go mod download
 go test ./...
 go run ./cmd/wasp version
 go run ./cmd/wasp scope validate --scope configs/scope.example.yaml
+# Only after the authorised local lab is running:
+go run ./cmd/wasp request --scope configs/scope.example.yaml http://localhost:3000/
 ```
 
 Scope validation is offline and sends no network traffic. The sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target.
@@ -56,7 +56,7 @@ Evidence must be redacted before persistence. Findings carry evidence references
 
 ## Safety boundaries
 
-No unrestricted internet-wide scanning, credential attacks, destructive testing, or denial-of-service testing. Authorisation and explicit scope are mandatory. The current CLI validates scope only; it does not send assessment traffic. TLS verification remains enabled; no implicit proxy, insecure TLS, or scope-bypass option is planned.
+No unrestricted internet-wide scanning, credential attacks, destructive testing, or denial-of-service testing. Authorisation and explicit scope are mandatory. The CLI validates scope offline or issues one bounded GET/HEAD transport smoke test through the policy client. It is not a vulnerability scanner. TLS verification remains enabled; no implicit proxy, insecure TLS, or scope-bypass option is planned.
 
 ## Local labs
 
