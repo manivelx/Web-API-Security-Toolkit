@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 baseline documented; Phase 1A CLI and scope validation implemented; policy HTTP client next.
+**Status:** Phase 0 baseline documented; Phase 1A CLI, Phase 1B URL/IP policy, and initial Phase 1C HTTP client implemented; adversarial verification next.
 
 ## Project objective
 
@@ -18,7 +18,8 @@ Build an authorised assessment workflow whose strongest engineering property is 
 - [x] Publish threat model and Phase 1 implementation blueprint.
 - [ ] Review implementation against the architecture during Phase 1 adversarial testing.
 
-Architecture: [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md)
+Architecture: [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md)  
+Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-PLATFORM.md)
 
 ## Phase 1 — CLI and policy-enforcing HTTP client
 
@@ -29,28 +30,28 @@ Architecture: [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHAS
 - [x] Implement strict YAML decoding and initial schema validation.
 - [x] Add a localhost-only example scope.
 - [x] Add CI for formatting, vet, tests, race tests, and build.
-- [ ] Expand validation tests for URL canonicalisation and special address policy.
+- [x] Expand validation tests for URL canonicalisation and special address policy.
 
 ### Phase 1B — URL and scope policy
 
-- [ ] Canonicalise DNS names and ports.
-- [ ] Reject userinfo, malformed URLs, unsupported schemes, unexpected ports, and ambiguous IP forms.
-- [ ] Enforce exact hostname matching, allowed methods, and excluded paths.
-- [ ] Deny special-use IP ranges unless a narrowly defined lab exception exists; deny rules always win.
+- [x] Canonicalise DNS names (ASCII/punycode form), IP literals, and ports.
+- [x] Reject userinfo, malformed URLs, unsupported schemes, unexpected ports, and ambiguous IP forms.
+- [x] Enforce exact hostname matching, allowed methods, and excluded paths.
+- [x] Deny classified special-use IP ranges unless explicitly allow-listed; deny rules always win.
 
 ### Phase 1C — Policy HTTP client
 
-- [ ] Implement one central request path that enforces scope before sending.
-- [ ] Revalidate redirects at every hop.
-- [ ] Resolve and validate destination IPs and connect to the validated address to reduce DNS-rebinding risk.
-- [ ] Block link-local and cloud-metadata destinations by default; permit only narrow, explicit lab exceptions.
-- [ ] Enforce schemes, exact hosts, ports, methods, path exclusions, rate limits, request budgets, response caps, and timeouts.
+- [x] Implement one central request path that enforces scope before sending.
+- [x] Revalidate redirects at every hop.
+- [x] Resolve and validate destination IPs and connect to the validated address to reduce DNS-rebinding risk.
+- [x] Block link-local and cloud-metadata destinations by default; permit only narrow, explicit lab exceptions.
+- [x] Enforce schemes, exact hosts, ports, methods, path exclusions, rate limits, request budgets, response caps, and timeouts.
 
 ### Phase 1D — Adversarial tests
 
-- [ ] Test out-of-scope host/port, redirect escape, excluded path, and disallowed method.
-- [ ] Test request budget, rate limiting, deadlines, and response caps.
-- [ ] Test mixed DNS answers, DNS changes, IPv4-mapped IPv6, and special-use ranges.
+- [x] Add unit tests for out-of-scope host/port, redirect escape, excluded path, disallowed method, mixed DNS answers, request budget, and response caps.
+- [ ] Add race/concurrency tests for request budget and rate limiting, deadline and response-body cleanup tests.
+- [ ] Add DNS changes, IPv4-mapped IPv6, IPv6 transport and proxy-environment adversarial tests.
 - [ ] Verify no assessment module can bypass the policy client.
 
 **Critical gate:** no assessment request may bypass the policy client. Phase 1 is a transport/policy foundation, not a scanner.
