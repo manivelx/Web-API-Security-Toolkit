@@ -80,6 +80,17 @@ func New(policy *scope.Policy, limits config.Limits, resolver Resolver) (*Client
 	if err != nil {
 		return nil, fmt.Errorf("invalid total timeout: %w", err)
 	}
+	if limits.MaxRequests < 1 || limits.MaxRequests > 100000 ||
+		limits.RequestsPerSecond < 1 || limits.RequestsPerSecond > 100 ||
+		limits.Burst < 1 || limits.Burst > 100 ||
+		limits.MaxResponseBytes < 1 || limits.MaxResponseBytes > 50*1024*1024 ||
+		limits.MaxRedirects < 0 || limits.MaxRedirects > 10 {
+		return nil, fmt.Errorf("invalid or unsafe HTTP client limits")
+	}
+	if requestTimeout < time.Second || requestTimeout > 2*time.Minute ||
+		totalTimeout < time.Second || totalTimeout > 30*time.Minute {
+		return nil, fmt.Errorf("HTTP client timeouts are outside supported bounds")
+	}
 	if resolver == nil {
 		resolver = net.DefaultResolver
 	}
