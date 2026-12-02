@@ -19,7 +19,6 @@ Build an authorised assessment workflow whose strongest engineering property is 
 - [ ] Review implementation against the architecture during Phase 1 adversarial testing.
 
 Architecture: [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md)  
-Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-PLATFORM.md)  
 Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-PLATFORM.md)
 
 ## Phase 1 — CLI and policy-enforcing HTTP client
@@ -51,8 +50,10 @@ Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-P
 ### Phase 1D — Adversarial tests
 
 - [x] Add unit tests for out-of-scope host/port, redirect escape, excluded path, disallowed method, mixed DNS answers, request budget, and response caps.
-- [ ] Add race/concurrency tests for request budget and rate limiting, deadline and response-body cleanup tests.
-- [ ] Add DNS changes, IPv4-mapped IPv6, IPv6 transport and proxy-environment adversarial tests.
+- [x] Add concurrency tests proving the request budget cannot be exceeded.
+- [x] Add DNS answer-change and IPv4-mapped IPv6 policy tests.
+- [ ] Add rate-limit timing, deadline and response-body cleanup tests.
+- [ ] Add IPv6 transport and proxy-environment adversarial tests.
 - [ ] Verify no assessment module can bypass the policy client.
 
 **Critical gate:** no assessment request may bypass the policy client. Phase 1 is a transport/policy foundation, not a scanner.
