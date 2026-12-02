@@ -1,6 +1,3 @@
-<p align="center">
-  <img src="./logo.svg" width="100%" alt="Web & API Security Toolkit project banner" />
-</p>
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
 <p align="center"><sub>DEFERRED · NOT IMPLEMENTED</sub></p>
