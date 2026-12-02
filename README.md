@@ -1,34 +1,34 @@
 <p align="center">
-  <img src="./readme-banner.svg" alt="Web-API-Security-Toolkit project banner" width="100%" />
+  <img src="./readme-banner.svg" alt="Web &amp; API Security Toolkit — GO TOOLING · SCOPE POLICY · PASSIVE CHECKS · REDACTED EVIDENCE" width="100%" />
+</p>
+
+<p align="center"><strong>A planned Go-based toolkit for authorised web application and API security assessment, with enforced scope, safe checks, redacted evidence, and validated reporting.</strong></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/STAGE-DEFERRED-3B82F6?style=for-the-badge&labelColor=171717" alt="STAGE: DEFERRED" />
+  <img src="https://img.shields.io/badge/LANGUAGE-GO___PLANNED-22D3EE?style=for-the-badge&labelColor=171717" alt="LANGUAGE: GO · PLANNED" />
+  <img src="https://img.shields.io/badge/APPROACH-SCOPE-FIRST_SECURITY-F59E0B?style=for-the-badge&labelColor=171717" alt="APPROACH: SCOPE-FIRST SECURITY" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Go_CLI_%C2%B7_Deferred-3B82F6?style=for-the-badge&labelColor=171717" alt="Go CLI · Deferred" />
-  <img src="https://img.shields.io/badge/Scope_YAML_%C2%B7_Deferred-22D3EE?style=for-the-badge&labelColor=171717" alt="Scope YAML · Deferred" />
-  <img src="https://img.shields.io/badge/OpenAPI_Inventory_%C2%B7_Deferred-F59E0B?style=for-the-badge&labelColor=171717" alt="OpenAPI Inventory · Deferred" />
-  <img src="https://img.shields.io/badge/Passive_HTTP_Checks_%C2%B7_Deferred-A78BFA?style=for-the-badge&labelColor=171717" alt="Passive HTTP Checks · Deferred" />
-  <img src="https://img.shields.io/badge/Evidence_Redaction_%C2%B7_Deferred-34D399?style=for-the-badge&labelColor=171717" alt="Evidence Redaction · Deferred" />
-</p>
-
-<p align="center">
-  <a href="https://github.com/manivelx">GITHUB</a> · <a href="https://manivelx.github.io">PORTFOLIO</a>
+  <a href="https://github.com/manivelx/Web-API-Security-Toolkit"><img src="https://img.shields.io/badge/GITHUB-SOURCE-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub repository" /></a> &nbsp; <a href="https://manivelx.github.io"><img src="https://img.shields.io/badge/PORTFOLIO-MANIVELX.GITHUB.IO-EC4899?style=for-the-badge" alt="Portfolio website" /></a> &nbsp; <a href="https://www.linkedin.com/in/mr-manivel-r/"><img src="https://img.shields.io/badge/LINKEDIN-PROFILE-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn profile" /></a>
 </p>
 
 ---
-
-A planned Go-based toolkit for authorised web application and API security assessment, with enforced scope, safe checks, redacted evidence, and validated reporting.
 
 **Status:** Deferred — later portfolio phase.  
 **Planned language:** Go.  
 **Current implementation:** None.
 
-## Purpose
+<h2 align="center">• purpose •</h2>
+<hr />
 
 Web & API Security Toolkit is intended to provide a disciplined assessment workflow for systems the operator owns or is explicitly authorised to test. Its differentiator is not replacing established scanners. It is enforcing assessment scope and safe defaults, collecting redacted evidence, distinguishing candidate findings from validated vulnerabilities, and producing clear reports.
 
 This project is intentionally deferred while AdaptShield, the AD Attack & Detection Lab, and Linux Sentinel receive priority.
 
-## Planned capabilities
+<h2 align="center">• planned capabilities •</h2>
+<hr />
 
 ### Scope enforcement
 - Require an explicit scope configuration with allowed schemes, hosts, ports, methods, exclusions, request budgets, rate limits, and timeouts.
@@ -58,7 +58,8 @@ This project is intentionally deferred while AdaptShield, the AD Attack & Detect
 - Generate Markdown and JSON reports.
 - Mark imported third-party scanner results as unverified until validated.
 
-## Proposed architecture
+<h2 align="center">• proposed architecture •</h2>
+<hr />
 
     scope.yaml
       -> scope validator
@@ -72,7 +73,8 @@ This project is intentionally deferred while AdaptShield, the AD Attack & Detect
 
 The policy-enforcing HTTP client must be the only code path that sends assessment requests.
 
-## Planned technology direction
+<h2 align="center">• planned technology direction •</h2>
+<hr />
 
 - **Go:** CLI, HTTP client, scope enforcement, and check engine.
 - **OpenAPI:** endpoint and schema inventory.
@@ -80,7 +82,8 @@ The policy-enforcing HTTP client must be the only code path that sends assessmen
 - **OWASP ZAP / Nuclei:** optional result import or integrations, not replacements for the toolkit's own validation.
 - **Go test:** unit and integration tests.
 
-## Safety requirements
+<h2 align="center">• safety requirements •</h2>
+<hr />
 
 - Explicit authorisation and scope are mandatory.
 - No unrestricted internet-wide scanning.
@@ -91,6 +94,7 @@ The policy-enforcing HTTP client must be the only code path that sends assessmen
 - Scanner output is a candidate, not a confirmed vulnerability.
 - Never target third-party systems without authorisation.
 
-## Current status
+<h2 align="center">• current status •</h2>
+<hr />
 
 This repository is a placeholder for a later project, not an implemented scanner. See ROADMAP.md for the deferred build sequence. No capability should be described as operational until implemented and tested.
