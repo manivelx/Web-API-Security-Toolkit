@@ -1,6 +1,6 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 1A IN PROGRESS</sub></p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 1B / 1C IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
@@ -8,8 +8,12 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 
 - Phase 0 architecture and threat model documented.
 - Phase 1A: Go module, `wasp version`, offline `wasp scope validate`, strict YAML decoding, initial scope validation, example lab scope, and Go CI workflow added.
-- The policy-enforcing HTTP client is **not implemented yet**. No scanner or vulnerability checks are available.
+- Phase 1B: exact-host URL/method/port/path policy and special-use IP classification implemented with unit tests.
+- Phase 1C: bounded HTTP client added with manual redirect revalidation, DNS/IP checks, pinned-IP dialing, request budget, rate limiting, timeouts, and response cap. Runtime tests are being expanded; do not treat this as release-ready yet.
+- No vulnerability scanner or checks are available.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
+
+Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
 
 See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 1 Blueprint](docs/implementation/PHASE-1-BLUEPRINT.md), and [ROADMAP.md](ROADMAP.md).
 
