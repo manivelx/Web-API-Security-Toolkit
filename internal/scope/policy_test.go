@@ -57,6 +57,26 @@ func mustParseIP(t *testing.T, raw string) netip.Addr {
 	return addr
 }
 
+func TestPolicySnapshotsMutableConfiguration(t *testing.T) {
+	cfg, err := config.ParseScope([]byte(scopeYAML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Targets.Schemes[0] = "https"
+	cfg.Targets.Hosts[0] = "mutated.example"
+	cfg.Network.AllowPrivateCIDRs[0] = "192.168.0.0/16"
+	if _, err := p.AuthorizeURL("http://localhost:3000/", "GET"); err != nil {
+		t.Fatalf("original policy should remain unchanged after caller mutation: %v", err)
+	}
+	if err := p.AuthorizeIP(mustParseIP(t, "127.0.0.1")); err != nil {
+		t.Fatalf("original IP allow-list should remain unchanged: %v", err)
+	}
+}
+
 func TestAuthorizeURLAcceptsInScopeURL(t *testing.T) {
 	d, err := testPolicy(t).AuthorizeURL("http://LOCALHOST:3000/health", "get")
 	if err != nil {
