@@ -173,7 +173,17 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 		resp, err := c.http.Do(req)
 		if err != nil {
 			requestCancel()
-			return nil, fmt.Errorf("HTTP request failed: %w", err)
+			if errors.Is(err, context.DeadlineExceeded) {
+				return nil, fmt.Errorf("HTTP request timed out")
+			}
+			if errors.Is(err, context.Canceled) {
+				return nil, context.Canceled
+			}
+			var networkErr net.Error
+			if errors.As(err, &networkErr) && networkErr.Timeout() {
+				return nil, fmt.Errorf("HTTP request timed out")
+			}
+			return nil, fmt.Errorf("HTTP request failed (transport details omitted to protect target data)")
 		}
 
 		if isRedirect(resp.StatusCode) {
@@ -181,7 +191,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			_ = resp.Body.Close()
 			requestCancel()
 			if location == "" {
-				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: decision.URL.String(), Redirects: redirects}, nil
+				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: decision.URL.String(), Redirects: redactedURLs(redirects)}, nil
 			}
 			if hop >= c.maxRedirects {
 				return nil, ErrRedirectLimit
@@ -190,7 +200,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			if err != nil {
 				return nil, fmt.Errorf("invalid redirect location")
 			}
-			redirects = append(redirects, decision.URL.String())
+			redirects = append(redirects, redactURL(decision.URL))
 			current = next.String()
 			continue
 		}
@@ -211,7 +221,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			StatusCode: resp.StatusCode,
 			Header:     resp.Header.Clone(),
 			Body:       body,
-			FinalURL:   decision.URL.String(),
+			FinalURL:   redactURL(decision.URL),
 			Redirects:  redirects,
 		}, nil
 	}
@@ -323,4 +333,22 @@ func ValidateRedirectReference(base *url.URL, location string) (*url.URL, error)
 		return nil, fmt.Errorf("base URL is required")
 	}
 	return base.Parse(location)
+}
+
+func redactURL(u *url.URL) string {
+	if u == nil {
+		return ""
+	}
+	redacted := *u
+	if redacted.RawQuery != "" || redacted.ForceQuery {
+		redacted.RawQuery = "REDACTED"
+		redacted.ForceQuery = false
+	}
+	return redacted.String()
+}
+
+func redactedURLs(values []string) []string {
+	out := make([]string, len(values))
+	copy(out, values)
+	return out
 }
