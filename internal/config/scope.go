@@ -142,8 +142,12 @@ func (s *Scope) Validate() error {
 		}
 	}
 	for _, raw := range append(append([]string{}, s.Network.AllowPrivateCIDRs...), s.Network.DenyCIDRs...) {
-		if _, err := netip.ParsePrefix(raw); err != nil {
+		prefix, err := netip.ParsePrefix(raw)
+		if err != nil {
 			return invalid("invalid CIDR %q", raw)
+		}
+		if prefix != prefix.Masked() || prefix.Addr().Is4In6() {
+			return invalid("CIDR %q must be a canonical network prefix", raw)
 		}
 	}
 	if s.Limits.MaxRequests < 1 || s.Limits.MaxRequests > 100000 {
@@ -190,6 +194,9 @@ func validateHost(host string) error {
 		return invalid("IP address %q is not in canonical form", host)
 	}
 	name := strings.TrimSuffix(strings.ToLower(host), ".")
+	if strings.Trim(name, "0123456789.") == "" {
+		return invalid("ambiguous numeric hostname %q is not allowed", host)
+	}
 	if len(name) == 0 || len(name) > 253 {
 		return invalid("invalid hostname %q", host)
 	}
