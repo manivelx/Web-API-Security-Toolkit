@@ -1,0 +1,38 @@
+version: 1
+
+assessment:
+  id: local-juice-shop
+  authorization: "Local intentionally vulnerable lab owned by the operator"
+
+targets:
+  hosts:
+    - localhost
+  schemes:
+    - http
+  ports:
+    - 3000
+  methods:
+    - GET
+    - HEAD
+  excluded_paths:
+    - /logout
+
+network:
+  allow_private_cidrs:
+    - 127.0.0.0/8
+  deny_cidrs:
+    - 169.254.0.0/16
+
+limits:
+  max_requests: 100
+  requests_per_second: 2
+  burst: 2
+  request_timeout: 5s
+  total_timeout: 2m
+  max_response_bytes: 1048576
+  max_redirects: 3
+
+mode:
+  passive: true
+  active: false
+  allow_state_changing: false
