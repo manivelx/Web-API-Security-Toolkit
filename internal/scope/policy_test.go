@@ -139,9 +139,31 @@ func TestExplicitDenyOverridesPrivateAllow(t *testing.T) {
 	}
 }
 
+func TestAuthorizeIPUnmapsIPv4MappedIPv6(t *testing.T) {
+	if err := testPolicy(t).AuthorizeIP(mustParseIP(t, "::ffff:127.0.0.1")); err != nil {
+		t.Fatalf("IPv4-mapped loopback should match the explicit IPv4 allow-list: %v", err)
+	}
+}
+
+func TestAuthorizeIPRejectsSharedAndDocumentationRanges(t *testing.T) {
+	for _, raw := range []string{"100.64.0.1", "192.0.2.10", "198.18.0.1", "2001:db8::1"} {
+		if err := testPolicy(t).AuthorizeIP(mustParseIP(t, raw)); err == nil {
+			t.Fatalf("expected special-use IP %s to be denied", raw)
+		}
+	}
+}
+
 func TestAuthorizeIPAcceptsPublicAddress(t *testing.T) {
 	if err := testPolicy(t).AuthorizeIP(mustParseIP(t, "1.1.1.1")); err != nil {
 		t.Fatalf("public IP should pass address class check: %v", err)
+	}
+}
+
+func TestCanonicalHostRejectsAmbiguousNumericIPv4(t *testing.T) {
+	for _, host := range []string{"127.1", "0127.0.0.1", "2130706433"} {
+		if _, err := canonicalHost(host); err == nil {
+			t.Fatalf("expected ambiguous numeric host %q to be rejected", host)
+		}
 	}
 }
 
