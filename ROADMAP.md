@@ -19,6 +19,7 @@ Build an authorised assessment workflow whose strongest engineering property is 
 - [ ] Review implementation against the architecture during Phase 1 adversarial testing.
 
 Architecture: [docs/architecture/PHASE-0-ARCHITECTURE.md](docs/architecture/PHASE-0-ARCHITECTURE.md)  
+Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-PLATFORM.md)  
 Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-PLATFORM.md)
 
 ## Phase 1 — CLI and policy-enforcing HTTP client
