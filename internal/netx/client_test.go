@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -186,5 +187,68 @@ func TestDialPinnedRejectsMissingContext(t *testing.T) {
 	client := &Client{}
 	if _, err := client.dialPinned(context.Background(), "tcp", "localhost:80"); err == nil {
 		t.Fatal("expected connection without pinned destination to be rejected")
+	}
+}
+
+type rotatingResolver struct {
+	mu    sync.Mutex
+	sets  [][]netip.Addr
+	calls int
+}
+
+func (r *rotatingResolver) LookupNetIP(context.Context, string, string) ([]netip.Addr, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	index := r.calls
+	r.calls++
+	if index >= len(r.sets) {
+		index = len(r.sets) - 1
+	}
+	return r.sets[index], nil
+}
+
+func TestDoRevalidatesDNSOnEveryRequest(t *testing.T) {
+	server, port := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	})
+	defer server.Close()
+
+	resolver := &rotatingResolver{sets: [][]netip.Addr{
+		{parseIP(t, "127.0.0.1")},
+		{parseIP(t, "169.254.169.254")},
+	}}
+	client := newTestClient(t, port, resolver, 4, 32, 0)
+	target := fmt.Sprintf("http://localhost:%d/", port)
+	if _, err := client.Do(context.Background(), "GET", target); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Do(context.Background(), "GET", target); err == nil {
+		t.Fatal("expected changed DNS answer to be rejected")
+	}
+}
+
+func TestConcurrentRequestsCannotExceedBudget(t *testing.T) {
+	var hits atomic.Int32
+	server, port := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte("ok"))
+	})
+	defer server.Close()
+
+	resolver := &staticResolver{ips: []netip.Addr{parseIP(t, "127.0.0.1")}}
+	client := newTestClient(t, port, resolver, 3, 32, 0)
+	target := fmt.Sprintf("http://localhost:%d/", port)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = client.Do(context.Background(), "GET", target)
+		}()
+	}
+	wg.Wait()
+	if got := hits.Load(); got != 3 {
+		t.Fatalf("expected exactly 3 requests to reach server, got %d", got)
 	}
 }
