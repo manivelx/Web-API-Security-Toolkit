@@ -31,15 +31,25 @@ func New(s *config.Scope) (*Policy, error) {
 	if err := s.Validate(); err != nil {
 		return nil, err
 	}
-	hosts := make(map[string]struct{}, len(s.Targets.Hosts))
-	for _, host := range s.Targets.Hosts {
+	// Copy all mutable slices so callers cannot weaken a live policy after
+	// construction by mutating the original configuration.
+	snapshot := *s
+	snapshot.Targets.Hosts = append([]string(nil), s.Targets.Hosts...)
+	snapshot.Targets.Schemes = append([]string(nil), s.Targets.Schemes...)
+	snapshot.Targets.Ports = append([]int(nil), s.Targets.Ports...)
+	snapshot.Targets.Methods = append([]string(nil), s.Targets.Methods...)
+	snapshot.Targets.ExcludedPaths = append([]string(nil), s.Targets.ExcludedPaths...)
+	snapshot.Network.AllowPrivateCIDRs = append([]string(nil), s.Network.AllowPrivateCIDRs...)
+	snapshot.Network.DenyCIDRs = append([]string(nil), s.Network.DenyCIDRs...)
+	hosts := make(map[string]struct{}, len(snapshot.Targets.Hosts))
+	for _, host := range snapshot.Targets.Hosts {
 		canonical, err := canonicalHost(host)
 		if err != nil {
 			return nil, fmt.Errorf("invalid scoped host %q: %w", host, err)
 		}
 		hosts[canonical] = struct{}{}
 	}
-	return &Policy{scope: s, hosts: hosts}, nil
+	return &Policy{scope: &snapshot, hosts: hosts}, nil
 }
 
 // AuthorizeURL validates the URL, method, exact host, scheme, port and path.
@@ -115,6 +125,9 @@ func (p *Policy) AuthorizeURL(rawURL, method string) (Decision, error) {
 // A private or special-use address is accepted only when it is explicitly
 // included in allow_private_cidrs; explicit deny CIDRs always take precedence.
 func (p *Policy) AuthorizeIP(addr netip.Addr) error {
+	if p == nil || p.scope == nil {
+		return fmt.Errorf("scope policy is not initialised")
+	}
 	if !addr.IsValid() {
 		return fmt.Errorf("invalid destination IP")
 	}
