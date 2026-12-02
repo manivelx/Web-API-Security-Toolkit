@@ -99,7 +99,7 @@ Required policy dimensions:
 - Maximum requests, requests per second, burst, per-request timeout, total duration, and maximum response bytes.
 - Passive/active mode and separate state-changing approval.
 
-Host matching must be canonicalised (lowercase DNS names, IDNA handling, trailing-dot normalisation) and exact. Reject userinfo, malformed URLs, ambiguous IP forms, unsupported schemes, and unexpected ports.
+Host matching must be canonicalised (lowercase DNS names, trailing-dot normalisation) and exact. Internationalised domain names must be supplied in ASCII punycode form in v1; Unicode host input is rejected rather than silently transformed. Reject userinfo, malformed URLs, ambiguous IP forms, unsupported schemes, and unexpected ports.
 
 A private/lab target is not implicitly trusted: private address access requires an explicit lab allowance in scope. Metadata/link-local protections remain denied by default.
 
