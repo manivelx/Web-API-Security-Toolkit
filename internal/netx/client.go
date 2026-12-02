@@ -168,7 +168,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 		req, err := http.NewRequestWithContext(requestCtx, method, decision.URL.String(), nil)
 		if err != nil {
 			requestCancel()
-			return nil, fmt.Errorf("create request: %w", err)
+			return nil, fmt.Errorf("could not create HTTP request")
 		}
 		resp, err := c.http.Do(req)
 		if err != nil {
@@ -191,7 +191,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			_ = resp.Body.Close()
 			requestCancel()
 			if location == "" {
-				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: decision.URL.String(), Redirects: redactedURLs(redirects)}, nil
+				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: redactURL(decision.URL), Redirects: redactedURLs(redirects)}, nil
 			}
 			if hop >= c.maxRedirects {
 				return nil, ErrRedirectLimit
@@ -340,10 +340,12 @@ func redactURL(u *url.URL) string {
 		return ""
 	}
 	redacted := *u
-	if redacted.RawQuery != "" || redacted.ForceQuery {
-		redacted.RawQuery = "REDACTED"
-		redacted.ForceQuery = false
-	}
+	// Response metadata is intentionally reduced to the origin until the
+	// evidence-redaction pipeline can safely retain endpoint-level details.
+	redacted.Path = "/"
+	redacted.RawPath = ""
+	redacted.RawQuery = ""
+	redacted.ForceQuery = false
 	return redacted.String()
 }
 
