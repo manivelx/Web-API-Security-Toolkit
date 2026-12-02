@@ -1,4 +1,14 @@
-# Web & API Security Toolkit
+<p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=rect&color=0:101010,100:351010&height=170&section=header&text=Web%20%26%20API%20Security%20Toolkit&fontSize=40&fontColor=ffffff&fontAlignY=42&desc=AUTHORIZED%20WEB%20%26%20API%20SECURITY%20%C2%B7%20DEFERRED%20PROJECT&descAlignY=70&descSize=14" alt="Web & API Security Toolkit — AUTHORIZED WEB & API SECURITY · DEFERRED PROJECT" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/BUILT%20BY-MANIVELX-E53935?style=for-the-badge&labelColor=171717" alt="Built by manivelx" />
+  <a href="https://github.com/manivelx"><img src="https://img.shields.io/badge/GITHUB-%40manivelx-ffffff?style=for-the-badge&logo=github&logoColor=white&labelColor=171717" alt="GitHub profile" /></a>
+  <a href="https://manivelx.github.io"><img src="https://img.shields.io/badge/PORTFOLIO-VISIT-E53935?style=for-the-badge&labelColor=171717" alt="Portfolio" /></a>
+</p>
+
+---
 
 > A planned Go-based toolkit for authorised web application and API security assessment, with enforced scope, safe checks, redacted evidence, and validated reporting.
 
