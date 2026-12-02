@@ -15,6 +15,8 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 
 Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
 
+Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
+
 See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 1 Blueprint](docs/implementation/PHASE-1-BLUEPRINT.md), and [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
