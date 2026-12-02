@@ -119,7 +119,7 @@ Use strict YAML decoding, reject unknown keys, validate duration and numeric bou
 - Exact hostname matching only.
 - Enforce allowed methods and excluded path prefixes.
 - Deny special-use IP ranges unless a narrowly defined lab exception exists; deny rules always win.
-- Unit-test IPv4, IPv6, IPv4-mapped IPv6, trailing dots, case, IDNA, encoded paths, dot segments, and unusual ports.
+- Unit-test IPv4, IPv6, IPv4-mapped IPv6, trailing dots, case, punycode hostnames, encoded paths, dot segments, and unusual ports.
 
 ### 1C — Policy HTTP client
 
