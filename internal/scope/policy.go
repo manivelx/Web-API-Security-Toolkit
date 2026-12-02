@@ -60,7 +60,7 @@ func (p *Policy) AuthorizeURL(rawURL, method string) (Decision, error) {
 	}
 	u, err := url.ParseRequestURI(rawURL)
 	if err != nil {
-		return Decision{}, fmt.Errorf("invalid URL: %w", err)
+		return Decision{}, fmt.Errorf("invalid URL syntax")
 	}
 	if u.Opaque != "" || u.Host == "" || u.User != nil || u.Fragment != "" ||
 		strings.Contains(rawURL, "#") || strings.HasSuffix(u.Host, ":") {
@@ -206,7 +206,7 @@ func validatePath(u *url.URL, excluded []string) error {
 	}
 	for _, prefix := range excluded {
 		if decoded == prefix || strings.HasPrefix(decoded, strings.TrimSuffix(prefix, "/")+"/") {
-			return fmt.Errorf("path %q is excluded by scope", decoded)
+			return fmt.Errorf("URL path is excluded by scope")
 		}
 	}
 	return nil
