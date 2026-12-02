@@ -21,14 +21,12 @@
 **Current implementation:** None.
 
 <h2 align="center">• purpose •</h2>
-<hr />
 
 Web & API Security Toolkit is intended to provide a disciplined assessment workflow for systems the operator owns or is explicitly authorised to test. Its differentiator is not replacing established scanners. It is enforcing assessment scope and safe defaults, collecting redacted evidence, distinguishing candidate findings from validated vulnerabilities, and producing clear reports.
 
 This project is intentionally deferred while AdaptShield, the AD Attack & Detection Lab, and Linux Sentinel receive priority.
 
 <h2 align="center">• planned capabilities •</h2>
-<hr />
 
 ### Scope enforcement
 - Require an explicit scope configuration with allowed schemes, hosts, ports, methods, exclusions, request budgets, rate limits, and timeouts.
@@ -59,7 +57,6 @@ This project is intentionally deferred while AdaptShield, the AD Attack & Detect
 - Mark imported third-party scanner results as unverified until validated.
 
 <h2 align="center">• proposed architecture •</h2>
-<hr />
 
     scope.yaml
       -> scope validator
@@ -74,7 +71,6 @@ This project is intentionally deferred while AdaptShield, the AD Attack & Detect
 The policy-enforcing HTTP client must be the only code path that sends assessment requests.
 
 <h2 align="center">• planned technology direction •</h2>
-<hr />
 
 - **Go:** CLI, HTTP client, scope enforcement, and check engine.
 - **OpenAPI:** endpoint and schema inventory.
@@ -83,7 +79,6 @@ The policy-enforcing HTTP client must be the only code path that sends assessmen
 - **Go test:** unit and integration tests.
 
 <h2 align="center">• safety requirements •</h2>
-<hr />
 
 - Explicit authorisation and scope are mandatory.
 - No unrestricted internet-wide scanning.
@@ -95,6 +90,5 @@ The policy-enforcing HTTP client must be the only code path that sends assessmen
 - Never target third-party systems without authorisation.
 
 <h2 align="center">• current status •</h2>
-<hr />
 
 This repository is a placeholder for a later project, not an implemented scanner. See ROADMAP.md for the deferred build sequence. No capability should be described as operational until implemented and tested.
