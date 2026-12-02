@@ -255,3 +255,26 @@ func TestConcurrentRequestsCannotExceedBudget(t *testing.T) {
 		t.Fatalf("expected exactly 3 requests to reach server, got %d", got)
 	}
 }
+
+func TestDoFallsBackAcrossValidatedDualStackAnswers(t *testing.T) {
+	server, port := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("dual-stack-ok"))
+	})
+	defer server.Close()
+
+	// The test server listens only on IPv4. The first validated IPv6 address
+	// should fail to connect, after which the client may try the validated
+	// IPv4 answer without performing another DNS lookup.
+	resolver := &staticResolver{ips: []netip.Addr{
+		parseIP(t, "::1"),
+		parseIP(t, "127.0.0.1"),
+	}}
+	client := newTestClient(t, port, resolver, 2, 64, 0)
+	got, err := client.Do(context.Background(), "GET", fmt.Sprintf("http://localhost:%d/", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got.Body) != "dual-stack-ok" {
+		t.Fatalf("unexpected body: %q", got.Body)
+	}
+}
