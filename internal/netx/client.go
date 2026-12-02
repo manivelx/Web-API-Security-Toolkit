@@ -1,0 +1,315 @@
+package netx
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/scope"
+)
+
+var (
+	ErrBudgetExceeded   = errors.New("assessment request budget exhausted")
+	ErrResponseTooLarge = errors.New("response exceeded configured byte limit")
+	ErrRedirectLimit    = errors.New("redirect limit exceeded")
+	ErrNoDNSAnswers     = errors.New("DNS returned no addresses")
+)
+
+type Resolver interface {
+	LookupNetIP(ctx context.Context, network, host string) ([]netip.Addr, error)
+}
+
+type Response struct {
+	StatusCode int
+	Header     http.Header
+	Body       []byte
+	FinalURL   string
+	Redirects  []string
+}
+
+type destinationKey struct{}
+
+type pinnedDestination struct {
+	host string
+	port uint16
+	ip   netip.Addr
+}
+
+type Client struct {
+	policy   *scope.Policy
+	resolver Resolver
+	dialer   net.Dialer
+	http     *http.Client
+
+	maxRequests      int
+	requestTimeout   time.Duration
+	totalDeadline    time.Time
+	maxResponseBytes int64
+	maxRedirects     int
+
+	mu       sync.Mutex
+	requests int
+	tokens   float64
+	lastFill time.Time
+	rate     float64
+	burst    float64
+}
+
+// New constructs a bounded HTTP client. The client intentionally has no
+// proxy, cookie jar, automatic redirects, or insecure TLS mode.
+func New(policy *scope.Policy, limits config.Limits, resolver Resolver) (*Client, error) {
+	if policy == nil {
+		return nil, fmt.Errorf("scope policy is required")
+	}
+	requestTimeout, err := time.ParseDuration(limits.RequestTimeout)
+	if err != nil {
+		return nil, fmt.Errorf("invalid request timeout: %w", err)
+	}
+	totalTimeout, err := time.ParseDuration(limits.TotalTimeout)
+	if err != nil {
+		return nil, fmt.Errorf("invalid total timeout: %w", err)
+	}
+	if resolver == nil {
+		resolver = net.DefaultResolver
+	}
+
+	c := &Client{
+		policy:           policy,
+		resolver:         resolver,
+		maxRequests:      limits.MaxRequests,
+		requestTimeout:   requestTimeout,
+		totalDeadline:    time.Now().Add(totalTimeout),
+		maxResponseBytes: limits.MaxResponseBytes,
+		maxRedirects:     limits.MaxRedirects,
+		tokens:           float64(limits.Burst),
+		burst:            float64(limits.Burst),
+		rate:             float64(limits.RequestsPerSecond),
+		lastFill:         time.Now(),
+	}
+
+	transport := &http.Transport{
+		Proxy:               nil,
+		DisableKeepAlives:   true,
+		DisableCompression:  true,
+		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
+		MaxConnsPerHost:     1,
+		ResponseHeaderTimeout: requestTimeout,
+		DialContext:         c.dialPinned,
+	}
+	c.http = &http.Client{
+		Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+		Timeout: requestTimeout,
+	}
+	return c, nil
+}
+
+// Do sends one GET or HEAD request and manually follows only redirects that
+// independently pass the complete scope and DNS/IP policy.
+func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, error) {
+	method = strings.ToUpper(method)
+	if method != http.MethodGet && method != http.MethodHead {
+		return nil, fmt.Errorf("only GET and HEAD are available in the initial transport phase")
+	}
+	totalCtx, cancel := context.WithDeadline(ctx, c.totalDeadline)
+	defer cancel()
+
+	current := rawURL
+	redirects := make([]string, 0, c.maxRedirects)
+	for hop := 0; ; hop++ {
+		if err := totalCtx.Err(); err != nil {
+			return nil, err
+		}
+		decision, err := c.policy.AuthorizeURL(current, method)
+		if err != nil {
+			return nil, fmt.Errorf("scope denied request: %w", err)
+		}
+		if err := c.reserveRequest(totalCtx); err != nil {
+			return nil, err
+		}
+		if err := c.waitRate(totalCtx); err != nil {
+			return nil, err
+		}
+
+		ip, err := c.resolveAndAuthorize(totalCtx, decision.Host)
+		if err != nil {
+			return nil, err
+		}
+		requestCtx, requestCancel := context.WithTimeout(totalCtx, c.requestTimeout)
+		requestCtx = context.WithValue(requestCtx, destinationKey{}, pinnedDestination{
+			host: decision.Host,
+			port: decision.Port,
+			ip:   ip,
+		})
+		req, err := http.NewRequestWithContext(requestCtx, method, decision.URL.String(), nil)
+		if err != nil {
+			requestCancel()
+			return nil, fmt.Errorf("create request: %w", err)
+		}
+		resp, err := c.http.Do(req)
+		requestCancel()
+		if err != nil {
+			return nil, fmt.Errorf("HTTP request failed: %w", err)
+		}
+
+		if isRedirect(resp.StatusCode) {
+			location := resp.Header.Get("Location")
+			_ = resp.Body.Close()
+			if location == "" {
+				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: decision.URL.String(), Redirects: redirects}, nil
+			}
+			if hop >= c.maxRedirects {
+				return nil, ErrRedirectLimit
+			}
+			next, err := decision.URL.Parse(location)
+			if err != nil {
+				return nil, fmt.Errorf("invalid redirect location")
+			}
+			redirects = append(redirects, decision.URL.String())
+			current = next.String()
+			continue
+		}
+
+		body, readErr := io.ReadAll(io.LimitReader(resp.Body, c.maxResponseBytes+1))
+		closeErr := resp.Body.Close()
+		if readErr != nil {
+			return nil, fmt.Errorf("read response: %w", readErr)
+		}
+		if int64(len(body)) > c.maxResponseBytes {
+			return nil, ErrResponseTooLarge
+		}
+		if closeErr != nil {
+			return nil, fmt.Errorf("close response body: %w", closeErr)
+		}
+		return &Response{
+			StatusCode: resp.StatusCode,
+			Header:     resp.Header.Clone(),
+			Body:       body,
+			FinalURL:   decision.URL.String(),
+			Redirects:  redirects,
+		}, nil
+	}
+}
+
+func (c *Client) resolveAndAuthorize(ctx context.Context, host string) (netip.Addr, error) {
+	if addr, err := netip.ParseAddr(host); err == nil {
+		addr = addr.Unmap()
+		if err := c.policy.AuthorizeIP(addr); err != nil {
+			return netip.Addr{}, fmt.Errorf("destination IP denied: %w", err)
+		}
+		return addr, nil
+	}
+	ips, err := c.resolver.LookupNetIP(ctx, "ip", host)
+	if err != nil {
+		return netip.Addr{}, fmt.Errorf("resolve target host: %w", err)
+	}
+	if len(ips) == 0 {
+		return netip.Addr{}, ErrNoDNSAnswers
+	}
+	normalised := make([]netip.Addr, 0, len(ips))
+	for _, ip := range ips {
+		ip = ip.Unmap()
+		if err := c.policy.AuthorizeIP(ip); err != nil {
+			return netip.Addr{}, fmt.Errorf("DNS answer %s denied: %w", ip, err)
+		}
+		normalised = append(normalised, ip)
+	}
+	return normalised[0], nil
+}
+
+func (c *Client) dialPinned(ctx context.Context, network, address string) (net.Conn, error) {
+	pinned, ok := ctx.Value(destinationKey{}).(pinnedDestination)
+	if !ok {
+		return nil, fmt.Errorf("refusing connection without a validated destination")
+	}
+	host, portText, err := net.SplitHostPort(address)
+	if err != nil {
+		return nil, fmt.Errorf("invalid dial address")
+	}
+	port, err := strconv.Atoi(portText)
+	if err != nil || uint16(port) != pinned.port {
+		return nil, fmt.Errorf("dial port does not match validated scope")
+	}
+	if host != pinned.host {
+		return nil, fmt.Errorf("dial host does not match validated scope")
+	}
+	if err := c.policy.AuthorizeIP(pinned.ip); err != nil {
+		return nil, fmt.Errorf("pinned destination no longer satisfies policy: %w", err)
+	}
+	return c.dialer.DialContext(ctx, network, net.JoinHostPort(pinned.ip.String(), portText))
+}
+
+func (c *Client) reserveRequest(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.requests >= c.maxRequests {
+		return ErrBudgetExceeded
+	}
+	c.requests++
+	return nil
+}
+
+func (c *Client) waitRate(ctx context.Context) error {
+	for {
+		c.mu.Lock()
+		now := time.Now()
+		elapsed := now.Sub(c.lastFill).Seconds()
+		c.tokens += elapsed * c.rate
+		if c.tokens > c.burst {
+			c.tokens = c.burst
+		}
+		c.lastFill = now
+		if c.tokens >= 1 {
+			c.tokens--
+			c.mu.Unlock()
+			return nil
+		}
+		wait := time.Duration((1-c.tokens)/c.rate*float64(time.Second))
+		c.mu.Unlock()
+
+		timer := time.NewTimer(wait)
+		select {
+		case <-ctx.Done():
+			if !timer.Stop() {
+				<-timer.C
+			}
+			return ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
+func isRedirect(status int) bool {
+	switch status {
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther,
+		http.StatusTemporaryRedirect, http.StatusPermanentRedirect:
+		return true
+	default:
+		return false
+	}
+}
+
+// ValidateRedirectReference is a small helper useful to tests and adapters
+// that need to resolve a relative Location without sending a request.
+func ValidateRedirectReference(base *url.URL, location string) (*url.URL, error) {
+	if base == nil {
+		return nil, fmt.Errorf("base URL is required")
+	}
+	return base.Parse(location)
+}
