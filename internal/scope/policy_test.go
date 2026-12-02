@@ -1,6 +1,7 @@
 package scope
 
 import (
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -45,6 +46,15 @@ func testPolicy(t *testing.T) *Policy {
 		t.Fatal(err)
 	}
 	return p
+}
+
+func mustParseIP(t *testing.T, raw string) netip.Addr {
+	t.Helper()
+	addr, err := netip.ParseAddr(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return addr
 }
 
 func TestAuthorizeURLAcceptsInScopeURL(t *testing.T) {
@@ -113,24 +123,24 @@ func TestAuthorizeURLRejectsFragmentAndZone(t *testing.T) {
 func TestAuthorizeIPRequiresPrivateAllowList(t *testing.T) {
 	p := testPolicy(t)
 	for _, ip := range []string{"127.0.0.1", "10.2.3.4"} {
-		if err := p.AuthorizeIP(netipMustParse(t, ip)); err != nil {
+		if err := p.AuthorizeIP(mustParseIP(t, ip)); err != nil {
 			t.Fatalf("expected %s allowed: %v", ip, err)
 		}
 	}
-	if err := p.AuthorizeIP(netipMustParse(t, "192.168.1.10")); err == nil {
+	if err := p.AuthorizeIP(mustParseIP(t, "192.168.1.10")); err == nil {
 		t.Fatal("expected unlisted private IP rejection")
 	}
 }
 
 func TestExplicitDenyOverridesPrivateAllow(t *testing.T) {
 	p := testPolicy(t)
-	if err := p.AuthorizeIP(netipMustParse(t, "169.254.10.20")); err == nil {
+	if err := p.AuthorizeIP(mustParseIP(t, "169.254.10.20")); err == nil {
 		t.Fatal("expected explicit deny to override")
 	}
 }
 
 func TestAuthorizeIPAcceptsPublicAddress(t *testing.T) {
-	if err := testPolicy(t).AuthorizeIP(netipMustParse(t, "1.1.1.1")); err != nil {
+	if err := testPolicy(t).AuthorizeIP(mustParseIP(t, "1.1.1.1")); err != nil {
 		t.Fatalf("public IP should pass address class check: %v", err)
 	}
 }
@@ -152,7 +162,7 @@ func TestExcludedPathBoundary(t *testing.T) {
 	}
 }
 
-func TestPathEncodedSlashNotUsedToEscapePrefix(t *testing.T) {
+func TestEncodedSlashCannotEscapeExcludedPrefix(t *testing.T) {
 	_, err := testPolicy(t).AuthorizeURL("http://localhost:3000/logout%2Fchild", "GET")
 	if err == nil || !strings.Contains(err.Error(), "excluded") {
 		t.Fatalf("expected encoded path under excluded prefix to be rejected, got %v", err)
