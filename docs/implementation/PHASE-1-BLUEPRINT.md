@@ -1,7 +1,7 @@
 # Phase 1 — Deployment and Implementation Blueprint
 
 **Branch:** `development`  
-**Status:** Ready to implement after Phase 0 review  
+**Status:** Implementation in progress; Phase 1A–1C foundations are present on `development`  
 **Target:** Go CLI and policy-enforcing HTTP client  
 **Safety posture:** Passive-only first; no active checks in this phase
 
@@ -56,7 +56,7 @@ Initial commands:
 
 - `wasp version` — print version/build metadata.
 - `wasp scope validate --scope <file>` — parse and validate scope without network access.
-- `wasp request --scope <file> <url>` — issue one bounded request through the policy client; this is a transport/policy smoke test, not a scanner.
+- `wasp request --scope <file> [--method GET|HEAD] <url>` — issue one bounded request through the policy client; this is a transport/policy smoke test, not a scanner.
 - `wasp --help` — usage.
 
 Initial request mode accepts GET and HEAD only. No active-check command exists in Phase 1. Do not add a generic `--insecure`, `--proxy`, `--skip-scope`, or `--force` switch.
@@ -105,11 +105,12 @@ Use strict YAML decoding, reject unknown keys, validate duration and numeric bou
 
 ### 1A — Module and CLI skeleton
 
-- Initialise module path `github.com/manivelx/Web-API-Security-Toolkit`.
-- Add version command and structured exit codes.
-- Add strict scope parser and `scope validate`.
-- Add example scope and documentation.
-- Unit tests for valid, missing, malformed, unknown-field, and unsafe configurations.
+- [x] Initialise module path `github.com/manivelx/Web-API-Security-Toolkit`.
+- [x] Add version command.
+- [x] Add strict scope parser and `scope validate`.
+- [x] Add example scope and documentation.
+- [x] Unit tests for valid, malformed, unknown-field, and unsafe configurations.
+- [x] Add a bounded GET/HEAD request smoke-test command.
 
 ### 1B — URL and scope policy
 
@@ -175,3 +176,10 @@ Required tests:
 ## 8. Explicit non-goals
 
 No crawler, payload engine, vulnerability checks, authentication workflows, report generator, scanner imports, or public-target active testing in Phase 1.
+
+
+## 9. Cross-platform implementation
+
+The core is designed for Linux, Windows, and macOS from the start, with FreeBSD planned as an experimental target. Avoid shell-specific assumptions and OS-specific networking APIs in the core. See [Cross-platform support policy](../architecture/CROSS-PLATFORM.md).
+
+CI runs unit tests on Linux, Windows, and macOS, and cross-compiles Linux/Windows/macOS amd64 and arm64 binaries. A platform is called supported only after runtime CI passes.
