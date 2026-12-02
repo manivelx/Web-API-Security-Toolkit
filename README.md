@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="./readme-banner.svg" alt="Web & API Security Toolkit — GO · ENFORCED SCOPE · PASSIVE CHECKS · REDACTED EVIDENCE" width="100%" />
+  <img src="./readme-banner.svg" alt="Web &amp; API Security Toolkit — GO TOOLING · SCOPE POLICY · PASSIVE CHECKS · REDACTED EVIDENCE" width="100%" />
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Go-171717?style=for-the-badge&labelColor=3B82F6" alt="Go" />
-  <img src="https://img.shields.io/badge/OpenAPI-171717?style=for-the-badge&labelColor=3B82F6" alt="OpenAPI" />
-  <img src="https://img.shields.io/badge/OWASP-171717?style=for-the-badge&labelColor=3B82F6" alt="OWASP" />
-  <img src="https://img.shields.io/badge/Scope_Enforcement-171717?style=for-the-badge&labelColor=3B82F6" alt="Scope Enforcement" />
+  <img src="https://img.shields.io/badge/Go_CLI_%C2%B7_Planned-3B82F6?style=for-the-badge&labelColor=171717" alt="Go CLI · Planned" />
+  <img src="https://img.shields.io/badge/Scope_YAML_%C2%B7_Planned-22D3EE?style=for-the-badge&labelColor=171717" alt="Scope YAML · Planned" />
+  <img src="https://img.shields.io/badge/OpenAPI_Inventory_%C2%B7_Planned-F59E0B?style=for-the-badge&labelColor=171717" alt="OpenAPI Inventory · Planned" />
+  <img src="https://img.shields.io/badge/Passive_HTTP_Checks_%C2%B7_Planned-A78BFA?style=for-the-badge&labelColor=171717" alt="Passive HTTP Checks · Planned" />
+  <img src="https://img.shields.io/badge/Evidence_Redaction_%C2%B7_Planned-34D399?style=for-the-badge&labelColor=171717" alt="Evidence Redaction · Planned" />
 </p>
 
 <p align="center">
