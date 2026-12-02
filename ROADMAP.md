@@ -26,6 +26,7 @@ Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-P
 ### Phase 1A — CLI and scope foundation
 
 - [x] Create Go module and `wasp` CLI skeleton.
+- [x] Add a bounded GET/HEAD request smoke-test command through the policy client.
 - [x] Add offline `scope validate` command.
 - [x] Implement strict YAML decoding and initial schema validation.
 - [x] Add a localhost-only example scope.
