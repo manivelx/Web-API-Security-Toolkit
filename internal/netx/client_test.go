@@ -104,7 +104,7 @@ func TestDoMakesBoundedInScopeRequest(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	got, err := client.Do(ctx, "GET", fmt.Sprintf("http://localhost:%d/", port))
+	got, err := client.Do(ctx, "GET", fmt.Sprintf("http://localhost:%d/private/path?token=do-not-leak", port))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,6 +113,9 @@ func TestDoMakesBoundedInScopeRequest(t *testing.T) {
 	}
 	if resolver.calls.Load() != 1 {
 		t.Fatalf("expected one DNS resolution, got %d", resolver.calls.Load())
+	}
+	if got.FinalURL != fmt.Sprintf("http://localhost:%d/", port) {
+		t.Fatalf("response metadata should expose origin only, got %q", got.FinalURL)
 	}
 }
 
