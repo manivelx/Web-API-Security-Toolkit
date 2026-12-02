@@ -32,10 +32,14 @@ type Resolver interface {
 
 type Response struct {
 	StatusCode int
-	Header     http.Header
-	Body       []byte
-	FinalURL   string
-	Redirects  []string
+	// Header may contain sensitive Set-Cookie or application data; redact
+	// before persisting or displaying it.
+	Header http.Header
+	// Body may contain personal or application data; do not persist it
+	// without the evidence-redaction pipeline.
+	Body      []byte
+	FinalURL  string
+	Redirects []string
 }
 
 type destinationKey struct{}
