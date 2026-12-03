@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -263,11 +262,3 @@ func (s Store) Read(id string) (Record, error) {
 	return record, nil
 }
 
-// ParseBodySize is a convenience for adapters that receive a decimal byte count.
-func ParseBodySize(raw string) (int64, error) {
-	size, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || size < 0 {
-		return 0, ErrInvalidRecord
-	}
-	return size, nil
-}
