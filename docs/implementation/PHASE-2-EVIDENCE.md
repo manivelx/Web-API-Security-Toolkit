@@ -37,6 +37,7 @@ The CLI request command writes one JSON record per request to `.wasp/evidence` b
 - Directories are created with owner-only permissions where supported.
 - Evidence files are created with mode `0600`.
 - Existing records are not overwritten.
+- The storage boundary independently re-runs redaction validation on both writes and reads, rejecting forged or modified records even when their reference is recomputed.
 - The SHA-256 reference is derived from the canonical metadata payload and can be used to read and verify a record.
 - A repeated identical record write is idempotent.
 - Local evidence output is ignored by Git.
