@@ -98,6 +98,20 @@ func Analyze(rawURL string, headers http.Header, evidenceRef string) []Finding {
 		findCookieFindings(headers, add)
 	}
 
+	corsOrigin := strings.TrimSpace(headers.Get("Access-Control-Allow-Origin"))
+	if corsOrigin == "*" {
+		if strings.EqualFold(strings.TrimSpace(headers.Get("Access-Control-Allow-Credentials")), "true") {
+			add("cors.wildcard.credentials_flag", "Wildcard CORS origin is paired with credentials", SeverityInfo, "high",
+				"Browsers reject credentialed CORS responses that use a wildcard origin; review the intended policy.")
+		} else {
+			add("cors.wildcard_origin", "CORS permits every origin", SeverityInfo, "low",
+				"Confirm that resources exposed with a wildcard origin are intentionally public.")
+		}
+	} else if strings.EqualFold(corsOrigin, "null") {
+		add("cors.null_origin", "CORS permits the null origin", SeverityLow, "low",
+			"Review whether opaque origins, including sandboxed documents, should access this resource.")
+	}
+
 	if strings.TrimSpace(headers.Get("Server")) != "" {
 		add("headers.server.present", "Server response header is present", SeverityInfo, "low",
 			"Review whether the Server header exposes unnecessary implementation or version details.")
