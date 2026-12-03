@@ -179,7 +179,7 @@ func TestDoUsesPinnedIPv6Destination(t *testing.T) {
 
 func TestAssessmentHTTPTransportConstructionIsConfinedToNetx(t *testing.T) {
 	root := filepath.Clean(filepath.Join("..", ".."))
-	transportLiteral := regexp.MustCompile(`http\.(?:Client|Transport)\s*\{`)
+	transportLiteral := regexp.MustCompile(`http\.(Client|Transport)\s*\{`)
 	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
