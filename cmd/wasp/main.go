@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -55,6 +56,26 @@ func run(args []string) error {
 		fmt.Printf("Scope valid: %s (%d host(s), %d request(s) max)\n",
 			cfg.Assessment.ID, len(cfg.Targets.Hosts), cfg.Limits.MaxRequests)
 		return nil
+	case "evidence":
+		if len(args) < 2 || args[1] != "show" {
+			return fmt.Errorf("expected: wasp evidence show --dir <directory> <reference>")
+		}
+		fs := flag.NewFlagSet("evidence show", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		directory := fs.String("dir", ".wasp/evidence", "evidence store directory")
+		if err := fs.Parse(args[2:]); err != nil {
+			return err
+		}
+		if fs.NArg() != 1 {
+			return fmt.Errorf("expected: wasp evidence show --dir <directory> <reference>")
+		}
+		record, err := (evidence.Store{Directory: *directory}).Read(fs.Arg(0))
+		if err != nil {
+			return fmt.Errorf("read evidence: %w", err)
+		}
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(record)
 	case "request":
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
@@ -104,6 +125,7 @@ func printUsage() {
 Usage:
   wasp version
   wasp scope validate --scope <file>
+  wasp evidence show [--dir <directory>] <reference>
   wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
   wasp --help
 
