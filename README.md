@@ -1,6 +1,6 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 2 IN PROGRESS</sub></p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 3 IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
@@ -11,7 +11,7 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 1B: exact-host URL/method/port/path policy and special-use IP classification implemented with unit tests.
 - Phase 1C/1D: bounded HTTP client and adversarial tests cover redirect revalidation, DNS/IP checks, pinned-IP dialing, request budgets, rate limiting, deadlines, response cleanup, IPv6, proxy isolation, and architecture boundaries. The expanded suite passes on Linux, Windows, and macOS; Linux race tests and amd64/arm64 cross-compilation pass.
 - Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and verified evidence retrieval are implemented.
-- Phase 3: initial passive checks cover security headers, HTTPS HSTS, cookie attributes, and server-header presence. Findings are evidence-linked and never include raw header or cookie values.
+- Phase 3: initial passive checks cover security headers, HTTPS HSTS, cookie attributes, and server-header presence. Findings are evidence-linked and never include raw header or cookie values; CI passes on Linux, Windows, and macOS.
 - No vulnerability scanner or checks are available.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
