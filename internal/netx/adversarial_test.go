@@ -108,14 +108,19 @@ func TestDoClosesRedirectBodyBeforeScopeRejection(t *testing.T) {
 	client := newTestClient(t, 3000, resolver, 2, 32, 1)
 	body := &trackedBody{reader: strings.NewReader("redirect")}
 	var calls atomic.Int32
-	client.http = &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
-		calls.Add(1)
-		return &http.Response{
-			StatusCode: http.StatusFound,
-			Header:     http.Header{"Location": []string{"http://outside.example/"}},
-			Body:       body,
-		}, nil
-	})}
+	client.http = &http.Client{
+		Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			calls.Add(1)
+			return &http.Response{
+				StatusCode: http.StatusFound,
+				Header:     http.Header{"Location": []string{"http://outside.example/"}},
+				Body:       body,
+			}, nil
+		}),
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
 
 	_, err := client.Do(context.Background(), "GET", "http://localhost:3000/")
 	if err == nil {
