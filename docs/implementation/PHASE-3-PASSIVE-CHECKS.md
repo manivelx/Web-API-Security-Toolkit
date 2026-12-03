@@ -13,6 +13,7 @@ The scoped `request` command runs these checks only when `mode.passive: true`:
 - Missing Permissions-Policy (informational).
 - HSTS missing or shorter than six months on HTTPS responses only.
 - Cookie Secure, HttpOnly, and SameSite attributes on HTTPS responses.
+- Conservative CORS candidates for wildcard and null origins.
 - Presence of Server and X-Powered-By headers as information-disclosure review candidates.
 
 ## Finding contract
@@ -31,4 +32,4 @@ These are passive hardening candidates, not confirmed vulnerabilities. Header ab
 
 ## Not yet implemented
 
-CORS configuration analysis, verbose error-page detection, TLS protocol/certificate metadata, and report export remain future work.
+CORS origin-reflection testing, verbose error-page detection, TLS protocol/certificate metadata, and report export remain future work.
