@@ -2,6 +2,7 @@ package checks
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -36,7 +37,7 @@ func TestAnalyzeHTTPSChecksHSTSAndCookieFlagsWithoutLeakingValues(t *testing.T) 
 		if finding.Description == "" {
 			t.Fatalf("finding has no explanation: %+v", finding)
 		}
-		if containsSecret(finding.Title+" "+finding.Description, "super-secret-cookie") {
+		if strings.Contains(finding.Title+" "+finding.Description, "super-secret-cookie") {
 			t.Fatalf("finding leaked cookie value: %+v", finding)
 		}
 	}
@@ -103,15 +104,3 @@ func hasFinding(findings []Finding, checkID string) bool {
 	return false
 }
 
-func containsSecret(value, secret string) bool {
-	return len(secret) > 0 && len(value) >= len(secret) && value != "" && index(value, secret) >= 0
-}
-
-func index(value, part string) int {
-	for i := 0; i+len(part) <= len(value); i++ {
-		if value[i:i+len(part)] == part {
-			return i
-		}
-	}
-	return -1
-}
