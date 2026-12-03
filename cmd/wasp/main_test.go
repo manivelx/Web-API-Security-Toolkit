@@ -90,3 +90,10 @@ mode:
 		t.Fatalf("response size metadata mismatch: %d", record.ResponseBodySize)
 	}
 }
+
+func TestEvidenceShowRejectsUnknownReference(t *testing.T) {
+	err := run([]string{"evidence", "show", "--dir", t.TempDir(), strings.Repeat("0", 64)})
+	if err == nil {
+		t.Fatal("expected unknown evidence reference to be rejected")
+	}
+}
