@@ -1,0 +1,188 @@
+package checks
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+)
+
+type Severity string
+
+const (
+	SeverityInfo   Severity = "info"
+	SeverityLow    Severity = "low"
+	SeverityMedium Severity = "medium"
+)
+
+type Finding struct {
+	ID          string   `json:"id"`
+	CheckID     string   `json:"check_id"`
+	Title       string   `json:"title"`
+	Severity    Severity `json:"severity"`
+	Confidence  string   `json:"confidence"`
+	Description string   `json:"description"`
+	EvidenceRef string   `json:"evidence_ref"`
+}
+
+// Analyze performs passive response-header checks only. It never sends
+// requests, reads response bodies, or includes raw header values in findings.
+// Findings are emitted only when tied to a persisted evidence reference.
+func Analyze(rawURL string, headers http.Header, evidenceRef string) []Finding {
+	if strings.TrimSpace(evidenceRef) == "" {
+		return nil
+	}
+	parsed, err := url.Parse(rawURL)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return nil
+	}
+
+	var findings []Finding
+	add := func(checkID, title string, severity Severity, confidence, description string) {
+		sum := sha256.Sum256([]byte(checkID + "\x00" + evidenceRef))
+		findings = append(findings, Finding{
+			ID:          "WASP-" + hex.EncodeToString(sum[:8]),
+			CheckID:     checkID,
+			Title:       title,
+			Severity:    severity,
+			Confidence:  confidence,
+			Description: description,
+			EvidenceRef: evidenceRef,
+		})
+	}
+
+	csp := strings.Join(headers.Values("Content-Security-Policy"), ";")
+	if csp == "" {
+		if len(headers.Values("Content-Security-Policy-Report-Only")) > 0 {
+			add("headers.csp.enforced", "Content Security Policy is report-only", SeverityMedium, "high",
+				"A report-only policy does not enforce browser content restrictions.")
+		} else {
+			add("headers.csp.missing", "Content Security Policy is missing", SeverityMedium, "medium",
+				"Review whether this response should enforce a Content-Security-Policy.")
+		}
+	}
+
+	xContentType := strings.TrimSpace(strings.ToLower(headers.Get("X-Content-Type-Options")))
+	if xContentType != "nosniff" {
+		add("headers.content_type.nosniff", "X-Content-Type-Options is not nosniff", SeverityMedium, "high",
+			"Set X-Content-Type-Options: nosniff to reduce MIME-sniffing risk.")
+	}
+
+	if !hasDirective(csp, "frame-ancestors") && strings.TrimSpace(headers.Get("X-Frame-Options")) == "" {
+		add("headers.frame_ancestors.missing", "No frame embedding restriction detected", SeverityMedium, "medium",
+			"Set CSP frame-ancestors or an appropriate X-Frame-Options policy if framing is not required.")
+	}
+
+	referrerPolicy := strings.ToLower(strings.TrimSpace(headers.Get("Referrer-Policy")))
+	if referrerPolicy == "" {
+		add("headers.referrer_policy.missing", "Referrer-Policy is missing", SeverityLow, "medium",
+			"Choose an explicit Referrer-Policy appropriate for the application.")
+	} else if containsDirective(referrerPolicy, "unsafe-url") {
+		add("headers.referrer_policy.unsafe", "Referrer-Policy permits full URL referrers", SeverityLow, "high",
+			"Review whether sending full referrer URLs to other origins is necessary.")
+	}
+
+	if strings.TrimSpace(headers.Get("Permissions-Policy")) == "" {
+		add("headers.permissions_policy.missing", "Permissions-Policy is missing", SeverityInfo, "low",
+			"Consider restricting browser features that the application does not use.")
+	}
+
+	if strings.EqualFold(parsed.Scheme, "https") {
+		maxAge, ok := hstsMaxAge(headers.Values("Strict-Transport-Security"))
+		if !ok || maxAge < 15552000 {
+			add("headers.hsts.missing_or_short", "HSTS is missing or has a short max-age", SeverityMedium, "high",
+				"For HTTPS services, review Strict-Transport-Security and consider a max-age of at least six months.")
+		}
+		findCookieFindings(headers, add)
+	}
+
+	if strings.TrimSpace(headers.Get("Server")) != "" {
+		add("headers.server.present", "Server response header is present", SeverityInfo, "low",
+			"Review whether the Server header exposes unnecessary implementation or version details.")
+	}
+	if strings.TrimSpace(headers.Get("X-Powered-By")) != "" {
+		add("headers.powered_by.present", "X-Powered-By response header is present", SeverityInfo, "medium",
+			"Remove unnecessary framework or runtime identification headers.")
+	}
+
+	return findings
+}
+
+func hasDirective(policy, wanted string) bool {
+	for _, directive := range strings.Split(policy, ";") {
+		fields := strings.Fields(strings.TrimSpace(directive))
+		if len(fields) > 0 && strings.EqualFold(fields[0], wanted) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsDirective(value, wanted string) bool {
+	for _, part := range strings.Split(value, ",") {
+		if strings.EqualFold(strings.TrimSpace(part), wanted) {
+			return true
+		}
+	}
+	return false
+}
+
+func hstsMaxAge(values []string) (int64, bool) {
+	for _, value := range values {
+		for _, directive := range strings.Split(value, ";") {
+			key, raw, ok := strings.Cut(strings.TrimSpace(directive), "=")
+			if !ok || !strings.EqualFold(strings.TrimSpace(key), "max-age") {
+				continue
+			}
+			age, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+			if err == nil && age >= 0 {
+				return age, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func findCookieFindings(headers http.Header, add func(string, string, Severity, string, string)) {
+	missingSecure := 0
+	missingHTTPOnly := 0
+	missingSameSite := 0
+	for _, value := range headers.Values("Set-Cookie") {
+		parts := strings.Split(value, ";")
+		hasSecure, hasHTTPOnly, hasSameSite := false, false, false
+		for _, part := range parts[1:] {
+			key, _, _ := strings.Cut(strings.TrimSpace(part), "=")
+			switch strings.ToLower(key) {
+			case "secure":
+				hasSecure = true
+			case "httponly":
+				hasHTTPOnly = true
+			case "samesite":
+				hasSameSite = true
+			}
+		}
+		if !hasSecure {
+			missingSecure++
+		}
+		if !hasHTTPOnly {
+			missingHTTPOnly++
+		}
+		if !hasSameSite {
+			missingSameSite++
+		}
+	}
+	if missingSecure > 0 {
+		add("cookies.secure.missing", "Cookie Secure attribute is missing", SeverityMedium, "high",
+			strconv.Itoa(missingSecure)+" cookie(s) in this response omit Secure.")
+	}
+	if missingHTTPOnly > 0 {
+		add("cookies.httponly.missing", "Cookie HttpOnly attribute is missing", SeverityLow, "medium",
+			strconv.Itoa(missingHTTPOnly)+" cookie(s) omit HttpOnly; confirm script access is intentional.")
+	}
+	if missingSameSite > 0 {
+		add("cookies.samesite.missing", "Cookie SameSite attribute is missing", SeverityLow, "medium",
+			strconv.Itoa(missingSameSite)+" cookie(s) omit SameSite; choose an explicit cross-site policy.")
+	}
+}
