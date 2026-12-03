@@ -7,3 +7,4 @@ coverage.out
 *.local.yaml
 /wasp
 /.wasp/
+/wasp.exe
