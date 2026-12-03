@@ -328,4 +328,3 @@ func (s Store) Read(id string) (Record, error) {
 	}
 	return record, nil
 }
-
