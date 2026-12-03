@@ -1,6 +1,6 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 1B / 1C IN PROGRESS</sub></p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 2 IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
@@ -9,7 +9,8 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 0 architecture and threat model documented.
 - Phase 1A: Go module, `wasp version`, offline `wasp scope validate`, bounded GET/HEAD request command, strict YAML decoding, initial scope validation, example lab scope, and Go CI workflow added.
 - Phase 1B: exact-host URL/method/port/path policy and special-use IP classification implemented with unit tests.
-- Phase 1C: bounded HTTP client added with manual redirect revalidation, DNS/IP checks, pinned-IP dialing, request budget, rate limiting, timeouts, and response cap. Runtime tests are being expanded; do not treat this as release-ready yet.
+- Phase 1C/1D: bounded HTTP client and adversarial tests cover redirect revalidation, DNS/IP checks, pinned-IP dialing, request budgets, rate limiting, timeouts, response caps, and concurrency. Local Linux tests and race tests pass; cross-platform CI remains to be verified.
+- Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and canary-secret tests are implemented; validation is pending.
 - No vulnerability scanner or checks are available.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
@@ -26,6 +27,7 @@ go run ./cmd/wasp version
 go run ./cmd/wasp scope validate --scope configs/scope.example.yaml
 # Only after the authorised local lab is running:
 go run ./cmd/wasp request --scope configs/scope.example.yaml http://localhost:3000/
+# Redacted metadata is saved under .wasp/evidence by default.
 ```
 
 Scope validation is offline and sends no network traffic. The sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target.
@@ -52,7 +54,7 @@ A single policy-enforcing HTTP client owns all outbound assessment requests. Red
 
 ## Evidence handling
 
-Evidence must be redacted before persistence. Findings carry evidence references, confidence, and a lifecycle state (candidate, validated, or false positive). Imported scanner output remains unverified until independently reproduced through the policy client.
+The initial evidence store persists redacted response metadata only; response bodies and request headers are not stored. Evidence references are content-derived and verifiable. See [Phase 2 Evidence](docs/implementation/PHASE-2-EVIDENCE.md). Findings will carry evidence references, confidence, and a lifecycle state (candidate, validated, or false positive). Imported scanner output remains unverified until independently reproduced through the policy client.
 
 ## Safety boundaries
 
