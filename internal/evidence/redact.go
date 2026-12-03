@@ -117,7 +117,7 @@ func RedactURL(raw string) string {
 			i++
 		}
 	}
-	parsed.Path = strings.Join(segments, "/")
+	parsed.Path = RedactText(strings.Join(segments, "/"))
 	parsed.RawPath = ""
 	query := parsed.Query()
 	for key, values := range query {
@@ -227,6 +227,9 @@ func (s Store) Write(record Record) (string, error) {
 	}
 	if err := os.MkdirAll(s.Directory, 0700); err != nil {
 		return "", fmt.Errorf("create evidence directory: %w", err)
+	}
+	if err := os.Chmod(s.Directory, 0700); err != nil {
+		return "", fmt.Errorf("secure evidence directory permissions: %w", err)
 	}
 	path := filepath.Join(s.Directory, record.ID+".json")
 	encoded, err := json.MarshalIndent(record, "", "  ")
