@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/checks"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
@@ -113,6 +114,18 @@ func run(args []string) error {
 			return fmt.Errorf("save redacted evidence: %w", err)
 		}
 		fmt.Printf("%s %d (%d response bytes)\nEvidence: %s\n", *method, result.StatusCode, len(result.Body), ref)
+		if cfg.Mode.Passive {
+			findings := checks.Analyze(fs.Arg(0), result.Header, ref)
+			if len(findings) == 0 {
+				fmt.Println("Passive checks: no candidates")
+			} else {
+				fmt.Printf("Passive candidates: %d\n", len(findings))
+				for _, finding := range findings {
+					fmt.Printf("- [%s] %s: %s (evidence %s)\n",
+						finding.Severity, finding.Title, finding.Description, finding.EvidenceRef)
+				}
+			}
+		}
 		return nil
 	default:
 		return fmt.Errorf("unknown command %q (try --help)", args[0])
