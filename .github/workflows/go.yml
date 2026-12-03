@@ -31,6 +31,7 @@ jobs:
           if [ -n "$files" ]; then
             echo "Go files need gofmt:"
             echo "$files"
+            gofmt -d $files
             exit 1
           fi
       - name: Download modules
