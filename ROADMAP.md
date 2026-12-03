@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 baseline documented; Phase 1 transport/policy tests pass locally; Phase 2 redacted metadata storage implemented and awaiting local/CI verification.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. CI passes on Linux, Windows, and macOS; Linux race tests and cross-compilation for supported desktop targets pass.
 
 ## Project objective
 
@@ -69,7 +69,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Add canary tests for credentials, query values, cookies, PII, and response-body exclusion.
 - [x] Add content-derived SHA-256 evidence references, integrity verification, idempotent writes, and restrictive local file permissions.
 - [x] Add `wasp evidence show` to retrieve and revalidate a record by reference.
-- [ ] Verify the complete suite locally and in cross-platform CI.
+- [x] Verify formatting, vet, unit tests, builds, Linux race tests, and desktop cross-compilation in CI across Linux, Windows, and macOS.
 
 ## Phase 3 — Passive web assessment
 
