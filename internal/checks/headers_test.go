@@ -1,0 +1,117 @@
+package checks
+
+import (
+	"net/http"
+	"testing"
+)
+
+func TestAnalyzeHTTPResponseFindingsHaveEvidenceReferences(t *testing.T) {
+	headers := http.Header{
+		"Server":       []string{"nginx/1.2.3"},
+		"X-Powered-By": []string{"framework/9.9"},
+	}
+	findings := Analyze("http://api.example.test/", headers, "evidence-123")
+	if len(findings) == 0 {
+		t.Fatal("expected passive header findings")
+	}
+	for _, finding := range findings {
+		if finding.EvidenceRef != "evidence-123" || finding.ID == "" || finding.CheckID == "" {
+			t.Fatalf("finding is missing stable evidence metadata: %+v", finding)
+		}
+	}
+}
+
+func TestAnalyzeHTTPSChecksHSTSAndCookieFlagsWithoutLeakingValues(t *testing.T) {
+	headers := http.Header{
+		"Set-Cookie": []string{"session=super-secret-cookie; Path=/"},
+	}
+	findings := Analyze("https://api.example.test/", headers, "evidence-cookie")
+	if len(findings) == 0 {
+		t.Fatal("expected HTTPS hardening findings")
+	}
+	for _, finding := range findings {
+		if finding.EvidenceRef != "evidence-cookie" {
+			t.Fatalf("finding has wrong evidence reference: %+v", finding)
+		}
+		if finding.Description == "" {
+			t.Fatalf("finding has no explanation: %+v", finding)
+		}
+		if containsSecret(finding.Title+" "+finding.Description, "super-secret-cookie") {
+			t.Fatalf("finding leaked cookie value: %+v", finding)
+		}
+	}
+	if !hasFinding(findings, "headers.hsts.missing_or_short") ||
+		!hasFinding(findings, "cookies.secure.missing") ||
+		!hasFinding(findings, "cookies.httponly.missing") ||
+		!hasFinding(findings, "cookies.samesite.missing") {
+		t.Fatalf("expected HSTS and cookie findings, got %+v", findings)
+	}
+}
+
+func TestAnalyzeHonoursCSPFrameAncestorsAndHSTS(t *testing.T) {
+	headers := http.Header{
+		"Content-Security-Policy": []string{"default-src 'self'; frame-ancestors 'none'"},
+		"X-Content-Type-Options":  []string{"nosniff"},
+		"Referrer-Policy":         []string{"strict-origin-when-cross-origin"},
+		"Permissions-Policy":      []string{"camera=(), microphone=()"},
+		"Strict-Transport-Security": []string{
+			"max-age=31536000; includeSubDomains",
+		},
+		"Set-Cookie": []string{"sid=opaque; Secure; HttpOnly; SameSite=Lax"},
+	}
+	findings := Analyze("https://api.example.test/", headers, "evidence-secure")
+	if hasFinding(findings, "headers.csp.missing") ||
+		hasFinding(findings, "headers.frame_ancestors.missing") ||
+		hasFinding(findings, "headers.content_type.nosniff") ||
+		hasFinding(findings, "headers.hsts.missing_or_short") ||
+		hasFinding(findings, "cookies.secure.missing") ||
+		hasFinding(findings, "cookies.httponly.missing") ||
+		hasFinding(findings, "cookies.samesite.missing") {
+		t.Fatalf("secure response produced an unexpected hardening finding: %+v", findings)
+	}
+}
+
+func TestAnalyzeDoesNotRequireHSTSForHTTPAndRequiresEvidence(t *testing.T) {
+	if got := Analyze("http://api.example.test/", nil, "evidence-http"); hasFinding(got, "headers.hsts.missing_or_short") {
+		t.Fatalf("HTTP response should not be checked for HSTS: %+v", got)
+	}
+	if got := Analyze("https://api.example.test/", nil, ""); got != nil {
+		t.Fatalf("findings without evidence reference must be suppressed: %+v", got)
+	}
+}
+
+func TestFindingIDsAreStableForSameEvidenceAndCheck(t *testing.T) {
+	headers := http.Header{}
+	first := Analyze("http://api.example.test/", headers, "same-evidence")
+	second := Analyze("http://api.example.test/", headers, "same-evidence")
+	if len(first) != len(second) {
+		t.Fatalf("finding counts differ: %d vs %d", len(first), len(second))
+	}
+	for i := range first {
+		if first[i].ID != second[i].ID {
+			t.Fatalf("finding ID changed: %q vs %q", first[i].ID, second[i].ID)
+		}
+	}
+}
+
+func hasFinding(findings []Finding, checkID string) bool {
+	for _, finding := range findings {
+		if finding.CheckID == checkID {
+			return true
+		}
+	}
+	return false
+}
+
+func containsSecret(value, secret string) bool {
+	return len(secret) > 0 && len(value) >= len(secret) && value != "" && index(value, secret) >= 0
+}
+
+func index(value, part string) int {
+	for i := 0; i+len(part) <= len(value); i++ {
+		if value[i:i+len(part)] == part {
+			return i
+		}
+	}
+	return -1
+}
