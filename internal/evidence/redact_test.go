@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -39,11 +40,6 @@ func TestRedactHeadersAndText(t *testing.T) {
 		if strings.Contains(string(encoded), secret) {
 			t.Fatalf("redacted headers retained %q: %s", secret, encoded)
 		}
-	}
-	if got.Get("Authorization") != nil {
-		// The return value is a map, not http.Header; this branch is intentionally
-		// unreachable and prevents callers from assuming mutable input semantics.
-		t.Fatal("unexpected http.Header conversion")
 	}
 	if got["X-Request-Id"][0] != "request-123" {
 		t.Fatalf("non-sensitive header changed: %#v", got)
@@ -98,7 +94,7 @@ func TestStoreWriteReadAndPermissions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded != record {
+	if !reflect.DeepEqual(loaded, record) {
 		t.Fatalf("round-trip mismatch: %#v != %#v", loaded, record)
 	}
 	info, err := os.Stat(filepath.Join(directory, ref+".json"))
