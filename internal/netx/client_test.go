@@ -49,8 +49,8 @@ targets:
   methods: [GET, HEAD]
   excluded_paths: [/blocked]
 network:
-  allow_private_cidrs: [127.0.0.0/8, ::1/128]
-  deny_cidrs: [169.254.0.0/16]
+  allow_private_cidrs: ["127.0.0.0/8", "::1/128"]
+  deny_cidrs: ["169.254.0.0/16"]
 limits:
   max_requests: %d
   requests_per_second: 100
