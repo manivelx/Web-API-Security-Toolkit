@@ -14,9 +14,10 @@ A runnable `wasp` CLI that loads a strict scope file, validates target URLs, and
 ```text
 .
 ├── cmd/wasp/
-│   └── main.go
+│   ├── main.go
+│   └── main_test.go
 ├── internal/
-│   ├── config/
+│   ├── evidence/\n│   │   ├── redact.go\n│   │   └── redact_test.go\n│   ├── config/
 │   │   ├── scope.go
 │   │   └── scope_test.go
 │   ├── scope/
@@ -183,3 +184,10 @@ No crawler, payload engine, vulnerability checks, authentication workflows, repo
 The core is designed for Linux, Windows, and macOS from the start, with FreeBSD planned as an experimental target. Avoid shell-specific assumptions and OS-specific networking APIs in the core. See [Cross-platform support policy](../architecture/CROSS-PLATFORM.md).
 
 CI runs unit tests on Linux, Windows, and macOS, and cross-compiles Linux/Windows/macOS amd64 and arm64 binaries. A platform is called supported only after runtime CI passes.
+
+
+## 10. Phase 2 evidence integration
+
+The request command now persists redacted response metadata to `.wasp/evidence` by default. `--evidence-dir` selects another location. The evidence record contains a content-derived reference, capture time, method, redacted input URL, status code, redacted response headers, and response byte count. It never stores request headers or response bodies.
+
+Redaction and storage contracts, coverage, and limitations are documented in [PHASE-2-EVIDENCE.md](PHASE-2-EVIDENCE.md). The evidence package is the only approved persistence path for request observations. Any future body capture, authentication support, or scanner import requires a separate data-minimisation and redaction review.
