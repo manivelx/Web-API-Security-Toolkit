@@ -17,8 +17,8 @@ import (
 )
 
 type staticResolver struct {
-	ips []netip.Addr
-	err error
+	ips   []netip.Addr
+	err   error
 	calls atomic.Int32
 }
 
