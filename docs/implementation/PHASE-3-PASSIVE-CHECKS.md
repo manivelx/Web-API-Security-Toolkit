@@ -14,6 +14,7 @@ The scoped `request` command runs these checks only when `mode.passive: true`:
 - HSTS missing or shorter than six months on HTTPS responses only.
 - Cookie Secure, HttpOnly, and SameSite attributes on HTTPS responses.
 - Conservative CORS candidates for wildcard and null origins.
+- Generic verbose-error signatures in the first 1 MiB of text-like response bodies, inspected in memory only.
 - Presence of Server and X-Powered-By headers as information-disclosure review candidates.
 
 ## Finding contract
@@ -26,10 +27,10 @@ These are passive hardening candidates, not confirmed vulnerabilities. Header ab
 
 - Checks inspect only the response already obtained through the scope-enforcing HTTP client.
 - The check engine sends no network traffic.
-- Response bodies are not inspected or persisted.
+- Text-like response bodies are scanned in memory for generic error signatures, with a 1 MiB scan cap; matched content is never returned or persisted.
 - No active probes, CORS tests, TLS handshakes beyond the existing request, or error-page crawling are performed.
 - Findings are emitted only when a persisted evidence reference is available.
 
 ## Not yet implemented
 
-CORS origin-reflection testing, verbose error-page detection, TLS protocol/certificate metadata, and report export remain future work.
+CORS origin-reflection testing, deeper framework-specific error-page analysis, TLS protocol/certificate metadata, and report export remain future work.
