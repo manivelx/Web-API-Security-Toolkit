@@ -16,12 +16,12 @@ import (
 )
 
 var (
-	ErrInvalidRecord = errors.New("invalid evidence record")
-	emailPattern     = regexp.MustCompile(`(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b`)
-	phonePattern     = regexp.MustCompile(`\b(?:\+?\d{1,3}[-. ]?)?(?:\(?\d{3}\)?[-. ]?)\d{3}[-. ]?\d{4}\b`)
-	ssnPattern       = regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)
+	ErrInvalidRecord  = errors.New("invalid evidence record")
+	emailPattern      = regexp.MustCompile(`(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b`)
+	phonePattern      = regexp.MustCompile(`\b(?:\+?\d{1,3}[-. ]?)?(?:\(?\d{3}\)?[-. ]?)\d{3}[-. ]?\d{4}\b`)
+	ssnPattern        = regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)
 	assignmentPattern = regexp.MustCompile(`(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|token)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)`)
-	authPattern      = regexp.MustCompile(`(?i)\b(authorization|proxy-authorization)\s*:\s*(?:bearer|basic)\s+[^\s,;]+`)
+	authPattern       = regexp.MustCompile(`(?i)\b(authorization|proxy-authorization)\s*:\s*(?:bearer|basic)\s+[^\s,;]+`)
 )
 
 const redacted = "[REDACTED]"
