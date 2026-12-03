@@ -110,6 +110,15 @@ func RedactURL(raw string) string {
 	}
 	parsed.User = nil
 	parsed.Fragment = ""
+	segments := strings.Split(parsed.Path, "/")
+	for i := 0; i+1 < len(segments); i++ {
+		if sensitivePathSegment(segments[i]) && segments[i+1] != "" {
+			segments[i+1] = redacted
+			i++
+		}
+	}
+	parsed.Path = strings.Join(segments, "/")
+	parsed.RawPath = ""
 	query := parsed.Query()
 	for key, values := range query {
 		for i, value := range values {
@@ -137,21 +146,42 @@ func RedactText(value string) string {
 }
 
 func sensitiveHeader(name string) bool {
-	switch normaliseName(name) {
-	case "authorization", "proxyauthorization", "cookie", "setcookie",
-		"apikey", "xapikey", "accesstoken", "refreshtoken",
-		"clientsecret", "password", "xauthtoken":
+	normalised := normaliseName(name)
+	if strings.Contains(normalised, "authorization") ||
+		strings.Contains(normalised, "cookie") ||
+		strings.Contains(normalised, "token") ||
+		strings.Contains(normalised, "secret") ||
+		strings.Contains(normalised, "apikey") ||
+		strings.Contains(normalised, "password") ||
+		strings.Contains(normalised, "credential") {
+		return true
+	}
+	return false
+}
+
+func sensitiveName(name string) bool {
+	normalised := normaliseName(name)
+	if strings.Contains(normalised, "authorization") ||
+		strings.Contains(normalised, "token") ||
+		strings.Contains(normalised, "secret") ||
+		strings.Contains(normalised, "apikey") ||
+		strings.Contains(normalised, "password") ||
+		strings.Contains(normalised, "credential") {
+		return true
+	}
+	switch normalised {
+	case "auth", "key", "passwd", "session", "sessionid", "code", "signature", "sig":
 		return true
 	default:
 		return false
 	}
 }
 
-func sensitiveName(name string) bool {
-	switch normaliseName(name) {
-	case "authorization", "auth", "token", "accesstoken", "refreshtoken",
-		"apikey", "key", "clientsecret", "secret", "password", "passwd",
-		"session", "sessionid", "code", "signature", "sig":
+func sensitivePathSegment(segment string) bool {
+	switch normaliseName(segment) {
+	case "auth", "authorization", "token", "accesstoken", "refreshtoken",
+		"apikey", "key", "secret", "password", "passwd", "session", "sessionid",
+		"reset", "resetpassword", "code", "signature":
 		return true
 	default:
 		return false
