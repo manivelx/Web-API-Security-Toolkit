@@ -68,6 +68,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Redact Authorization, Proxy-Authorization, Cookie, Set-Cookie, bearer credentials, API keys, sensitive query/path values, and common PII before persistence.
 - [x] Add canary tests for credentials, query values, cookies, PII, and response-body exclusion.
 - [x] Add content-derived SHA-256 evidence references, integrity verification, idempotent writes, and restrictive local file permissions.
+- [x] Add `wasp evidence show` to retrieve and revalidate a record by reference.
 - [ ] Verify the complete suite locally and in cross-platform CI.
 
 ## Phase 3 — Passive web assessment
