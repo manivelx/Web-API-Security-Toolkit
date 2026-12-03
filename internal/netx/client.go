@@ -114,13 +114,13 @@ func New(policy *scope.Policy, limits config.Limits, resolver Resolver) (*Client
 	}
 
 	transport := &http.Transport{
-		Proxy:               nil,
-		DisableKeepAlives:   true,
-		DisableCompression:  true,
-		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
-		MaxConnsPerHost:     1,
-		ResponseHeaderTimeout: requestTimeout,
-		DialContext:         c.dialPinned,
+		Proxy:                  nil,
+		DisableKeepAlives:      true,
+		DisableCompression:     true,
+		TLSClientConfig:        &tls.Config{MinVersion: tls.VersionTLS12},
+		MaxConnsPerHost:        1,
+		ResponseHeaderTimeout:  requestTimeout,
+		DialContext:            c.dialPinned,
 	}
 	c.http = &http.Client{
 		Transport: transport,
@@ -321,7 +321,7 @@ func (c *Client) waitRate(ctx context.Context) error {
 			c.mu.Unlock()
 			return nil
 		}
-		wait := time.Duration((1-c.tokens)/c.rate*float64(time.Second))
+		wait := time.Duration((1 - c.tokens)/c.rate*float64(time.Second))
 		c.mu.Unlock()
 
 		timer := time.NewTimer(wait)
