@@ -243,18 +243,28 @@ type Store struct {
 	Directory string
 }
 
-func (s Store) Write(record Record) (string, error) {
-	payload := recordPayload{
-		CapturedAt:       record.CapturedAt,
-		Method:           record.Method,
-		URL:              record.URL,
-		StatusCode:       record.StatusCode,
-		ResponseHeaders:  record.ResponseHeaders,
-		ResponseBodySize: record.ResponseBodySize,
+func validateRecord(record Record) error {
+	capturedAt, err := time.Parse(time.RFC3339Nano, record.CapturedAt)
+	if err != nil {
+		return ErrInvalidRecord
 	}
-	expected, err := recordID(payload)
-	if err != nil || record.ID != expected {
-		return "", ErrInvalidRecord
+	sanitised, err := NewRecord(
+		record.Method,
+		record.URL,
+		record.StatusCode,
+		http.Header(record.ResponseHeaders),
+		record.ResponseBodySize,
+		capturedAt,
+	)
+	if err != nil || sanitised.ID != record.ID {
+		return ErrInvalidRecord
+	}
+	return nil
+}
+
+func (s Store) Write(record Record) (string, error) {
+	if err := validateRecord(record); err != nil {
+		return "", err
 	}
 	if s.Directory == "" {
 		return "", fmt.Errorf("evidence directory is required")
@@ -314,16 +324,7 @@ func (s Store) Read(id string) (Record, error) {
 	if err := json.Unmarshal(data, &record); err != nil {
 		return Record{}, fmt.Errorf("decode evidence: %w", err)
 	}
-	payload := recordPayload{
-		CapturedAt:       record.CapturedAt,
-		Method:           record.Method,
-		URL:              record.URL,
-		StatusCode:       record.StatusCode,
-		ResponseHeaders:  record.ResponseHeaders,
-		ResponseBodySize: record.ResponseBodySize,
-	}
-	expected, err := recordID(payload)
-	if err != nil || expected != id || record.ID != id {
+	if record.ID != id || validateRecord(record) != nil {
 		return Record{}, ErrInvalidRecord
 	}
 	return record, nil
