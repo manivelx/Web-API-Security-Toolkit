@@ -91,7 +91,7 @@ func run(args []string) error {
 		if err != nil {
 			return fmt.Errorf("save redacted evidence: %w", err)
 		}
-		fmt.Printf("%s %d (%d response bytes)\\nEvidence: %s\\n", *method, result.StatusCode, len(result.Body), ref)
+		fmt.Printf("%s %d (%d response bytes)\nEvidence: %s\n", *method, result.StatusCode, len(result.Body), ref)
 		return nil
 	default:
 		return fmt.Errorf("unknown command %q (try --help)", args[0])
@@ -104,7 +104,7 @@ func printUsage() {
 Usage:
   wasp version
   wasp scope validate --scope <file>
-  wasp request --scope <file> [--method GET|HEAD] <url>
+  wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
   wasp --help
 
 Scope validation is offline and sends no network traffic.
