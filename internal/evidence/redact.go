@@ -94,7 +94,14 @@ func RedactHeaders(headers http.Header) map[string][]string {
 		}
 		clean := make([]string, len(values))
 		for i, value := range values {
-			clean[i] = RedactText(value)
+			switch canonical {
+			case "Location", "Content-Location":
+				clean[i] = redactReference(value)
+			case "Link", "Refresh":
+				clean[i] = redacted
+			default:
+				clean[i] = RedactText(value)
+			}
 		}
 		out[canonical] = clean
 	}
@@ -132,6 +139,27 @@ func RedactURL(raw string) string {
 	}
 	parsed.RawQuery = query.Encode()
 	return parsed.String()
+}
+
+func redactReference(raw string) string {
+	ref, err := url.Parse(raw)
+	if err != nil {
+		return redacted
+	}
+	if ref.IsAbs() {
+		return RedactURL(raw)
+	}
+	base := &url.URL{Scheme: "https", Host: "redaction.invalid"}
+	resolved := base.ResolveReference(ref)
+	safe := RedactURL(resolved.String())
+	parsed, err := url.Parse(safe)
+	if err != nil {
+		return redacted
+	}
+	if parsed.Host == base.Host {
+		return parsed.RequestURI()
+	}
+	return safe
 }
 
 // RedactText masks common credential assignments, authorization values,
