@@ -1,0 +1,273 @@
+package evidence
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var (
+	ErrInvalidRecord = errors.New("invalid evidence record")
+	emailPattern     = regexp.MustCompile(`(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b`)
+	phonePattern     = regexp.MustCompile(`\b(?:\+?\d{1,3}[-. ]?)?(?:\(?\d{3}\)?[-. ]?)\d{3}[-. ]?\d{4}\b`)
+	ssnPattern       = regexp.MustCompile(`\b\d{3}-\d{2}-\d{4}\b`)
+	assignmentPattern = regexp.MustCompile(`(?i)\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|token)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;&]+)`)
+	authPattern      = regexp.MustCompile(`(?i)\b(authorization|proxy-authorization)\s*:\s*(?:bearer|basic)\s+[^\s,;]+`)
+)
+
+const redacted = "[REDACTED]"
+
+// Record contains only redacted response metadata. Response bodies and request
+// headers are deliberately excluded from the persistence schema.
+type Record struct {
+	ID               string              `json:"id"`
+	CapturedAt       string              `json:"captured_at"`
+	Method           string              `json:"method"`
+	URL              string              `json:"url"`
+	StatusCode       int                 `json:"status_code"`
+	ResponseHeaders  map[string][]string `json:"response_headers"`
+	ResponseBodySize int64               `json:"response_body_size"`
+}
+
+type recordPayload struct {
+	CapturedAt       string              `json:"captured_at"`
+	Method           string              `json:"method"`
+	URL              string              `json:"url"`
+	StatusCode       int                 `json:"status_code"`
+	ResponseHeaders  map[string][]string `json:"response_headers"`
+	ResponseBodySize int64               `json:"response_body_size"`
+}
+
+// NewRecord constructs a redacted metadata record. The body itself is never
+// accepted, copied, hashed, or persisted; callers supply only its byte count.
+func NewRecord(method, rawURL string, statusCode int, headers http.Header, bodySize int64, capturedAt time.Time) (Record, error) {
+	method = strings.ToUpper(strings.TrimSpace(method))
+	if method == "" || strings.ContainsAny(method, " \t\r\n") || statusCode < 100 || statusCode > 599 || bodySize < 0 {
+		return Record{}, ErrInvalidRecord
+	}
+	if capturedAt.IsZero() {
+		capturedAt = time.Now().UTC()
+	} else {
+		capturedAt = capturedAt.UTC()
+	}
+	payload := recordPayload{
+		CapturedAt:       capturedAt.Format(time.RFC3339Nano),
+		Method:           method,
+		URL:              RedactURL(rawURL),
+		StatusCode:       statusCode,
+		ResponseHeaders:  RedactHeaders(headers),
+		ResponseBodySize: bodySize,
+	}
+	id, err := recordID(payload)
+	if err != nil {
+		return Record{}, fmt.Errorf("create evidence identifier: %w", err)
+	}
+	return Record{
+		ID:               id,
+		CapturedAt:       payload.CapturedAt,
+		Method:           payload.Method,
+		URL:              payload.URL,
+		StatusCode:       payload.StatusCode,
+		ResponseHeaders:  payload.ResponseHeaders,
+		ResponseBodySize: payload.ResponseBodySize,
+	}, nil
+}
+
+// RedactHeaders returns a detached header map with credential-bearing headers
+// replaced wholesale and common PII/secrets removed from other values.
+func RedactHeaders(headers http.Header) map[string][]string {
+	out := make(map[string][]string, len(headers))
+	for name, values := range headers {
+		canonical := http.CanonicalHeaderKey(name)
+		if sensitiveHeader(canonical) {
+			out[canonical] = []string{redacted}
+			continue
+		}
+		clean := make([]string, len(values))
+		for i, value := range values {
+			clean[i] = RedactText(value)
+		}
+		out[canonical] = clean
+	}
+	return out
+}
+
+// RedactURL removes userinfo, fragments, and sensitive query values. Other
+// query values are still scanned for credentials and common PII.
+func RedactURL(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return "[invalid-url]"
+	}
+	parsed.User = nil
+	parsed.Fragment = ""
+	query := parsed.Query()
+	for key, values := range query {
+		for i, value := range values {
+			if sensitiveName(key) {
+				values[i] = redacted
+			} else {
+				values[i] = RedactText(value)
+			}
+		}
+		query[key] = values
+	}
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
+}
+
+// RedactText masks common credential assignments, authorization values,
+// email addresses, phone numbers, and US Social Security number patterns.
+func RedactText(value string) string {
+	value = authPattern.ReplaceAllString(value, "$1: "+redacted)
+	value = assignmentPattern.ReplaceAllString(value, "$1$2"+redacted)
+	value = emailPattern.ReplaceAllString(value, redacted)
+	value = phonePattern.ReplaceAllString(value, redacted)
+	value = ssnPattern.ReplaceAllString(value, redacted)
+	return value
+}
+
+func sensitiveHeader(name string) bool {
+	switch normaliseName(name) {
+	case "authorization", "proxyauthorization", "cookie", "setcookie",
+		"apikey", "xapikey", "accesstoken", "refreshtoken",
+		"clientsecret", "password", "xauthtoken":
+		return true
+	default:
+		return false
+	}
+}
+
+func sensitiveName(name string) bool {
+	switch normaliseName(name) {
+	case "authorization", "auth", "token", "accesstoken", "refreshtoken",
+		"apikey", "key", "clientsecret", "secret", "password", "passwd",
+		"session", "sessionid", "code", "signature", "sig":
+		return true
+	default:
+		return false
+	}
+}
+
+func normaliseName(name string) string {
+	name = strings.ToLower(name)
+	name = strings.NewReplacer("-", "", "_", "").Replace(name)
+	return name
+}
+
+func recordID(payload recordPayload) (string, error) {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(encoded)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// Store writes one JSON metadata record per content-derived reference. Files
+// are created with owner-only permissions; records are never overwritten.
+type Store struct {
+	Directory string
+}
+
+func (s Store) Write(record Record) (string, error) {
+	payload := recordPayload{
+		CapturedAt:       record.CapturedAt,
+		Method:           record.Method,
+		URL:              record.URL,
+		StatusCode:       record.StatusCode,
+		ResponseHeaders:  record.ResponseHeaders,
+		ResponseBodySize: record.ResponseBodySize,
+	}
+	expected, err := recordID(payload)
+	if err != nil || record.ID != expected {
+		return "", ErrInvalidRecord
+	}
+	if s.Directory == "" {
+		return "", fmt.Errorf("evidence directory is required")
+	}
+	if err := os.MkdirAll(s.Directory, 0700); err != nil {
+		return "", fmt.Errorf("create evidence directory: %w", err)
+	}
+	path := filepath.Join(s.Directory, record.ID+".json")
+	encoded, err := json.MarshalIndent(record, "", "  ")
+	if err != nil {
+		return "", fmt.Errorf("encode evidence: %w", err)
+	}
+	encoded = append(encoded, '\n')
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		if errors.Is(err, os.ErrExist) {
+			existing, readErr := os.ReadFile(path)
+			if readErr == nil && string(existing) == string(encoded) {
+				return record.ID, nil
+			}
+		}
+		return "", fmt.Errorf("create evidence record: %w", err)
+	}
+	writeErr := func() error {
+		if _, err := file.Write(encoded); err != nil {
+			return err
+		}
+		return file.Sync()
+	}()
+	closeErr := file.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(path)
+		if writeErr != nil {
+			return "", fmt.Errorf("write evidence record: %w", writeErr)
+		}
+		return "", fmt.Errorf("close evidence record: %w", closeErr)
+	}
+	return record.ID, nil
+}
+
+// Read loads a record by its SHA-256 reference and verifies its content ID.
+func (s Store) Read(id string) (Record, error) {
+	if len(id) != sha256.Size*2 {
+		return Record{}, ErrInvalidRecord
+	}
+	if _, err := hex.DecodeString(id); err != nil {
+		return Record{}, ErrInvalidRecord
+	}
+	data, err := os.ReadFile(filepath.Join(s.Directory, id+".json"))
+	if err != nil {
+		return Record{}, err
+	}
+	var record Record
+	if err := json.Unmarshal(data, &record); err != nil {
+		return Record{}, fmt.Errorf("decode evidence: %w", err)
+	}
+	payload := recordPayload{
+		CapturedAt:       record.CapturedAt,
+		Method:           record.Method,
+		URL:              record.URL,
+		StatusCode:       record.StatusCode,
+		ResponseHeaders:  record.ResponseHeaders,
+		ResponseBodySize: record.ResponseBodySize,
+	}
+	expected, err := recordID(payload)
+	if err != nil || expected != id || record.ID != id {
+		return Record{}, ErrInvalidRecord
+	}
+	return record, nil
+}
+
+// ParseBodySize is a convenience for adapters that receive a decimal byte count.
+func ParseBodySize(raw string) (int64, error) {
+	size, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || size < 0 {
+		return 0, ErrInvalidRecord
+	}
+	return size, nil
+}
