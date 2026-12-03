@@ -5,8 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/scope"
 )
@@ -58,11 +60,12 @@ func run(args []string) error {
 		fs.SetOutput(os.Stderr)
 		scopePath := fs.String("scope", "", "path to scope YAML")
 		method := fs.String("method", "GET", "HTTP method (GET or HEAD)")
+		evidenceDir := fs.String("evidence-dir", ".wasp/evidence", "directory for redacted evidence metadata")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
 		if *scopePath == "" || fs.NArg() != 1 {
-			return fmt.Errorf("expected: wasp request --scope <file> [--method GET|HEAD] <url>")
+			return fmt.Errorf("expected: wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>")
 		}
 		cfg, err := config.LoadScope(*scopePath)
 		if err != nil {
@@ -80,7 +83,15 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		fmt.Printf("%s %d (%d response bytes)\n", *method, result.StatusCode, len(result.Body))
+		record, err := evidence.NewRecord(*method, fs.Arg(0), result.StatusCode, result.Header, int64(len(result.Body)), time.Now())
+		if err != nil {
+			return fmt.Errorf("prepare redacted evidence: %w", err)
+		}
+		ref, err := (evidence.Store{Directory: *evidenceDir}).Write(record)
+		if err != nil {
+			return fmt.Errorf("save redacted evidence: %w", err)
+		}
+		fmt.Printf("%s %d (%d response bytes)\\nEvidence: %s\\n", *method, result.StatusCode, len(result.Body), ref)
 		return nil
 	default:
 		return fmt.Errorf("unknown command %q (try --help)", args[0])
@@ -98,5 +109,5 @@ Usage:
 
 Scope validation is offline and sends no network traffic.
 The request command sends one bounded GET or HEAD request through the
-scope-enforcing client. It is a transport smoke test, not a scanner.`)
+scope-enforcing client and saves redacted response metadata (never the body). It is a transport smoke test, not a scanner.`)
 }
