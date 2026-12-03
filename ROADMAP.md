@@ -53,9 +53,9 @@ Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-P
 - [x] Add unit tests for out-of-scope host/port, redirect escape, excluded path, disallowed method, mixed DNS answers, request budget, and response caps.
 - [x] Add concurrency tests proving the request budget cannot be exceeded.
 - [x] Add DNS answer-change and IPv4-mapped IPv6 policy tests.
-- [ ] Add rate-limit timing, deadline and response-body cleanup tests.
-- [ ] Add IPv6 transport and proxy-environment adversarial tests.
-- [ ] Verify no assessment module can bypass the policy client.
+- [x] Add rate-limit timing, assessment-deadline, and response-body cleanup tests.
+- [x] Add IPv6 transport and proxy-environment adversarial tests.
+- [x] Add an architecture test that rejects HTTP client/transport construction outside `internal/netx`.
 
 **Critical gate:** no assessment request may bypass the policy client. Phase 1 is a transport/policy foundation, not a scanner.
 
