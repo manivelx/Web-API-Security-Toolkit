@@ -80,7 +80,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Generic verbose-error signature candidates in bounded text-like response bodies (in-memory only).
 - [ ] TLS protocol and certificate metadata.
 - [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
-- [x] Verify passive checks and CLI integration in Linux, Windows, and macOS CI; Linux race tests and cross-compilation pass.
+- [ ] Complete latest expanded-check validation on Linux, Windows, and macOS CI (Linux race tests and desktop cross-compilation pass; macOS job queued).
 
 Design: [docs/implementation/PHASE-3-PASSIVE-CHECKS.md](docs/implementation/PHASE-3-PASSIVE-CHECKS.md)
 
