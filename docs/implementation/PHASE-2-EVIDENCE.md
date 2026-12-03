@@ -50,7 +50,7 @@ wasp request --scope configs/scope.example.yaml \
   http://localhost:3000/
 ```
 
-Use `wasp evidence show <reference>` to read and verify a stored metadata record. The command rejects altered records. Only run the request after the authorised local lab is running and the URL matches the scope. The command remains a single bounded GET/HEAD transport smoke test, not a scanner.
+Use `wasp evidence show <reference>` to read and verify a stored metadata record. The command rejects altered records. Only run the request after the authorised local lab is running and the URL matches the scope. The command remains a single bounded GET/HEAD request; when passive mode is enabled, it also runs the initial local response-header checks. It performs no active probes.
 
 ## 4. Verification gate
 
