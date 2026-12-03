@@ -193,7 +193,6 @@ func findCookieFindings(headers http.Header, add func(string, string, Severity, 
 	}
 }
 
-
 // AnalyzeBody checks a bounded in-memory text response for generic verbose-error
 // signatures. It never returns matched content and never persists the body.
 func AnalyzeBody(body []byte, contentType, evidenceRef string) []Finding {
