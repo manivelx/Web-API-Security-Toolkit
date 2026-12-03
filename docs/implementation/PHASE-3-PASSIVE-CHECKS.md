@@ -1,6 +1,6 @@
 # Phase 3 — Passive Web Assessment
 
-**Status:** Initial passive response-header and cookie checks implemented; CI passes on Linux, Windows, and macOS, with Linux race tests and desktop cross-compilation green.
+**Status:** Initial passive response-header and cookie checks implemented; Latest expanded checks pass on Linux and Windows; Linux race tests and desktop cross-compilation are green, while the macOS job is queued.
 
 ## Implemented checks
 
