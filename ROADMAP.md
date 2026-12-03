@@ -77,7 +77,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Cookie Secure, HttpOnly, and SameSite attributes on HTTPS responses.
 - [x] Conservative CORS wildcard/null-origin candidates (not origin-reflection testing).
 - [x] Server and X-Powered-By header-presence review candidates (values are not disclosed).
-- [ ] Verbose error-page detection.
+- [x] Generic verbose-error signature candidates in bounded text-like response bodies (in-memory only).
 - [ ] TLS protocol and certificate metadata.
 - [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
 - [x] Verify passive checks and CLI integration in Linux, Windows, and macOS CI; Linux race tests and cross-compilation pass.
