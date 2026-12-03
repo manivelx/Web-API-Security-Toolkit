@@ -51,10 +51,10 @@ func TestAnalyzeHTTPSChecksHSTSAndCookieFlagsWithoutLeakingValues(t *testing.T) 
 
 func TestAnalyzeHonoursCSPFrameAncestorsAndHSTS(t *testing.T) {
 	headers := http.Header{
-		"Content-Security-Policy":   []string{"default-src 'self'; frame-ancestors 'none'"},
-		"X-Content-Type-Options":    []string{"nosniff"},
-		"Referrer-Policy":           []string{"strict-origin-when-cross-origin"},
-		"Permissions-Policy":        []string{"camera=(), microphone=()"},
+		"Content-Security-Policy": []string{"default-src 'self'; frame-ancestors 'none'"},
+		"X-Content-Type-Options":  []string{"nosniff"},
+		"Referrer-Policy":         []string{"strict-origin-when-cross-origin"},
+		"Permissions-Policy":      []string{"camera=(), microphone=()"},
 		"Strict-Transport-Security": []string{
 			"max-age=31536000; includeSubDomains",
 		},
@@ -144,4 +144,3 @@ func hasFinding(findings []Finding, checkID string) bool {
 	}
 	return false
 }
-
