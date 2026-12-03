@@ -111,6 +111,31 @@ func TestAnalyzeReportsConservativeCORSConfigurationCandidates(t *testing.T) {
 	}
 }
 
+func TestAnalyzeBodyDetectsVerboseErrorWithoutLeakingBody(t *testing.T) {
+	body := []byte("Traceback (most recent call last):\nSECRET_DB_HOST=internal-db.example")
+	findings := AnalyzeBody(body, "text/plain; charset=utf-8", "body-evidence")
+	if !hasFinding(findings, "body.verbose_error") {
+		t.Fatalf("expected verbose error candidate, got %+v", findings)
+	}
+	for _, finding := range findings {
+		if strings.Contains(finding.Title+" "+finding.Description, "internal-db.example") ||
+			strings.Contains(finding.Title+" "+finding.Description, "SECRET_DB_HOST") {
+			t.Fatalf("finding leaked response body content: %+v", finding)
+		}
+	}
+}
+
+func TestAnalyzeBodySkipsBinaryAndOversizedContentIsBounded(t *testing.T) {
+	binary := AnalyzeBody([]byte("panic: do not inspect"), "application/octet-stream", "binary-evidence")
+	if len(binary) != 0 {
+		t.Fatalf("binary content should not be inspected: %+v", binary)
+	}
+	oversized := append(make([]byte, 1<<20), []byte("panic: beyond scan limit")...)
+	if findings := AnalyzeBody(oversized, "text/plain", "bounded-evidence"); len(findings) != 0 {
+		t.Fatalf("content beyond the scan limit should not be inspected: %+v", findings)
+	}
+}
+
 func hasFinding(findings []Finding, checkID string) bool {
 	for _, finding := range findings {
 		if finding.CheckID == checkID {
