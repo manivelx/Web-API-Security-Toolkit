@@ -22,7 +22,7 @@ The redaction pipeline removes or masks:
 
 - Authorization and Proxy-Authorization values.
 - Cookie and Set-Cookie values.
-- Header names containing token, secret, API key, password, credential, authorization, or cookie markers.
+- Header names containing auth, token, secret, API/access key, password, credential, session, signature, authorization, or cookie markers.
 - Sensitive query parameters such as token, access_token, refresh_token, api_key, client_secret, password, session, code, and signature.
 - URL userinfo and fragments, plus sensitive redirect Location/Content-Location values and Link/Refresh metadata.
 - Values following sensitive path segments such as token, secret, password, reset-password, and session.
