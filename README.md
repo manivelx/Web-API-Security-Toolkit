@@ -9,7 +9,7 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 0 architecture and threat model documented.
 - Phase 1A: Go module, `wasp version`, offline `wasp scope validate`, bounded GET/HEAD request command, strict YAML decoding, initial scope validation, example lab scope, and Go CI workflow added.
 - Phase 1B: exact-host URL/method/port/path policy and special-use IP classification implemented with unit tests.
-- Phase 1C/1D: bounded HTTP client and adversarial tests cover redirect revalidation, DNS/IP checks, pinned-IP dialing, request budgets, rate limiting, timeouts, response caps, and concurrency. Local Linux tests and race tests pass; cross-platform CI remains to be verified.
+- Phase 1C/1D: bounded HTTP client and adversarial tests cover redirect revalidation, DNS/IP checks, pinned-IP dialing, request budgets, rate limiting, deadlines, response cleanup, IPv6, proxy isolation, and architecture boundaries. The expanded suite and cross-platform CI are being verified.
 - Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and canary-secret tests are implemented; validation is pending.
 - No vulnerability scanner or checks are available.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
