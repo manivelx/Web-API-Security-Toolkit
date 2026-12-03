@@ -28,6 +28,8 @@ go run ./cmd/wasp scope validate --scope configs/scope.example.yaml
 # Only after the authorised local lab is running:
 go run ./cmd/wasp request --scope configs/scope.example.yaml http://localhost:3000/
 # Redacted metadata is saved under .wasp/evidence by default.
+# Inspect a verified record by its printed evidence reference:
+wasp evidence show <reference>
 ```
 
 Scope validation is offline and sends no network traffic. The sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target.
