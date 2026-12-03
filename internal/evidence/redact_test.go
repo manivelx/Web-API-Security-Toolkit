@@ -115,6 +115,42 @@ func TestStoreWriteReadAndPermissions(t *testing.T) {
 	}
 }
 
+func TestStoreRejectsUnredactedRecordEvenWhenReferenceIsRecomputed(t *testing.T) {
+	record, err := NewRecord("GET", "https://example.test/", 200, nil, 0, time.Unix(1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	record.ResponseHeaders["X-Request-Id"] = []string{"contact=alice@example.test"}
+	payload := recordPayload{
+		CapturedAt:       record.CapturedAt,
+		Method:           record.Method,
+		URL:              record.URL,
+		StatusCode:       record.StatusCode,
+		ResponseHeaders:  record.ResponseHeaders,
+		ResponseBodySize: record.ResponseBodySize,
+	}
+	record.ID, err = recordID(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	store := Store{Directory: directory}
+	if _, err := store.Write(record); err == nil {
+		t.Fatal("store accepted an unredacted record with a recomputed reference")
+	}
+
+	encoded, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, record.ID+".json"), encoded, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Read(record.ID); err == nil {
+		t.Fatal("store read accepted an unredacted record with a recomputed reference")
+	}
+}
+
 func TestStoreRejectsTamperedRecordAndUnsafeReference(t *testing.T) {
 	directory := t.TempDir()
 	record, err := NewRecord("GET", "https://example.test/", 200, nil, 0, time.Unix(1, 0))
