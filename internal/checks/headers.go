@@ -3,6 +3,7 @@ package checks
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -41,16 +42,7 @@ func Analyze(rawURL string, headers http.Header, evidenceRef string) []Finding {
 
 	var findings []Finding
 	add := func(checkID, title string, severity Severity, confidence, description string) {
-		sum := sha256.Sum256([]byte(checkID + "\x00" + evidenceRef))
-		findings = append(findings, Finding{
-			ID:          "WASP-" + hex.EncodeToString(sum[:8]),
-			CheckID:     checkID,
-			Title:       title,
-			Severity:    severity,
-			Confidence:  confidence,
-			Description: description,
-			EvidenceRef: evidenceRef,
-		})
+		findings = append(findings, newFinding(checkID, title, severity, confidence, description, evidenceRef))
 	}
 
 	csp := strings.Join(headers.Values("Content-Security-Policy"), ";")
@@ -198,5 +190,64 @@ func findCookieFindings(headers http.Header, add func(string, string, Severity, 
 	if missingSameSite > 0 {
 		add("cookies.samesite.missing", "Cookie SameSite attribute is missing", SeverityLow, "medium",
 			strconv.Itoa(missingSameSite)+" cookie(s) omit SameSite; choose an explicit cross-site policy.")
+	}
+}
+
+
+// AnalyzeBody checks a bounded in-memory text response for generic verbose-error
+// signatures. It never returns matched content and never persists the body.
+func AnalyzeBody(body []byte, contentType, evidenceRef string) []Finding {
+	if strings.TrimSpace(evidenceRef) == "" || len(body) == 0 {
+		return nil
+	}
+	if contentType != "" {
+		mediaType, _, err := mime.ParseMediaType(contentType)
+		if err == nil &&
+			!strings.HasPrefix(strings.ToLower(mediaType), "text/") &&
+			!strings.Contains(strings.ToLower(mediaType), "json") &&
+			!strings.Contains(strings.ToLower(mediaType), "xml") &&
+			!strings.Contains(strings.ToLower(mediaType), "javascript") {
+			return nil
+		}
+	}
+	if len(body) > 1<<20 {
+		body = body[:1<<20]
+	}
+	lower := strings.ToLower(string(body))
+	markers := []string{
+		"traceback (most recent call last)",
+		"exception in thread ",
+		"sqlstate[",
+		"fatal error:",
+		"panic:",
+		"stack trace:",
+		"whoops! we're sorry",
+		"debug mode is enabled",
+	}
+	for _, marker := range markers {
+		if strings.Contains(lower, marker) {
+			return []Finding{newFinding(
+				"body.verbose_error",
+				"Verbose error details may be exposed",
+				SeverityMedium,
+				"low",
+				"The response matched a generic stack-trace or database-error signature; review whether internal implementation details are exposed.",
+				evidenceRef,
+			)}
+		}
+	}
+	return nil
+}
+
+func newFinding(checkID, title string, severity Severity, confidence, description, evidenceRef string) Finding {
+	sum := sha256.Sum256([]byte(checkID + "\x00" + evidenceRef))
+	return Finding{
+		ID:          "WASP-" + hex.EncodeToString(sum[:8]),
+		CheckID:     checkID,
+		Title:       title,
+		Severity:    severity,
+		Confidence:  confidence,
+		Description: description,
+		EvidenceRef: evidenceRef,
 	}
 }
