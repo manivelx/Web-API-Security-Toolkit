@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 baseline documented; Phase 1A CLI, Phase 1B URL/IP policy, and initial Phase 1C HTTP client implemented; adversarial verification next.
+**Status:** Phase 0 baseline documented; Phase 1 transport/policy tests pass locally; Phase 2 redacted metadata storage implemented and awaiting local/CI verification.
 
 ## Project objective
 
@@ -59,14 +59,16 @@ Platform policy: [docs/architecture/CROSS-PLATFORM.md](docs/architecture/CROSS-P
 
 **Critical gate:** no assessment request may bypass the policy client. Phase 1 is a transport/policy foundation, not a scanner.
 
-Blueprint: [docs/implementation/PHASE-1-BLUEPRINT.md](docs/implementation/PHASE-1-BLUEPRINT.md)
+Blueprint: [docs/implementation/PHASE-1-BLUEPRINT.md](docs/implementation/PHASE-1-BLUEPRINT.md)  
+Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/PHASE-2-EVIDENCE.md)
 
 ## Phase 2 — Evidence and redaction
 
-- [ ] Store request/response metadata.
-- [ ] Redact Authorization, Cookie, Set-Cookie, bearer tokens, API keys, sensitive query values, and common PII before persistence.
-- [ ] Test that canary secrets do not survive in evidence or reports.
-- [ ] Keep evidence references stable and reproducible.
+- [x] Store response metadata only (method, redacted URL, status, redacted response headers, byte count, timestamp); never persist bodies or request headers.
+- [x] Redact Authorization, Proxy-Authorization, Cookie, Set-Cookie, bearer credentials, API keys, sensitive query/path values, and common PII before persistence.
+- [x] Add canary tests for credentials, query values, cookies, PII, and response-body exclusion.
+- [x] Add content-derived SHA-256 evidence references, integrity verification, idempotent writes, and restrictive local file permissions.
+- [ ] Verify the complete suite locally and in cross-platform CI.
 
 ## Phase 3 — Passive web assessment
 
