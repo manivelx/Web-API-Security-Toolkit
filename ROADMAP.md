@@ -73,12 +73,15 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 
 ## Phase 3 — Passive web assessment
 
-- [ ] Security headers.
-- [ ] Cookie security attributes.
+- [x] Security headers: CSP, nosniff, frame embedding, Referrer-Policy, Permissions-Policy, and HTTPS HSTS.
+- [x] Cookie Secure, HttpOnly, and SameSite attributes on HTTPS responses.
 - [ ] CORS configuration candidates.
-- [ ] Server/version banners and verbose error pages.
+- [x] Server and X-Powered-By header-presence review candidates (values are not disclosed).
+- [ ] Verbose error-page detection.
 - [ ] TLS protocol and certificate metadata.
-- [ ] Findings must include evidence and confidence.
+- [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
+
+Design: [docs/implementation/PHASE-3-PASSIVE-CHECKS.md](docs/implementation/PHASE-3-PASSIVE-CHECKS.md)
 
 ## Phase 4 — OpenAPI inventory and passive API review
 
