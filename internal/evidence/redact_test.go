@@ -12,8 +12,8 @@ import (
 )
 
 func TestRedactURLRemovesCredentialsAndSensitiveQueryValues(t *testing.T) {
-	got := RedactURL("https://user:pass@example.test/api?access_token=canary-token&safe=hello&api_key=canary-key#fragment")
-	for _, secret := range []string{"user", "pass", "canary-token", "canary-key", "fragment"} {
+	got := RedactURL("https://user:pass@example.test/api/reset-password/canary-path-secret?access_token=canary-token&safe=hello&api_key=canary-key#fragment")
+	for _, secret := range []string{"user", "pass", "canary-token", "canary-key", "canary-path-secret", "fragment"} {
 		if strings.Contains(got, secret) {
 			t.Fatalf("URL retained sensitive value %q: %s", secret, got)
 		}
@@ -30,13 +30,14 @@ func TestRedactHeadersAndText(t *testing.T) {
 		"X-Request-Id":  []string{"request-123"},
 		"X-Debug-Info":  []string{"email=alice@example.test phone=415-555-0123"},
 		"X-Api-Key":     []string{"canary-api-key"},
+		"X-Client-Secret": []string{"canary-client-secret"},
 	}
 	got := RedactHeaders(headers)
 	encoded, err := json.Marshal(got)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"canary-bearer", "canary-cookie", "canary-api-key", "alice@example.test", "415-555-0123"} {
+	for _, secret := range []string{"canary-bearer", "canary-cookie", "canary-api-key", "canary-client-secret", "alice@example.test", "415-555-0123"} {
 		if strings.Contains(string(encoded), secret) {
 			t.Fatalf("redacted headers retained %q: %s", secret, encoded)
 		}
