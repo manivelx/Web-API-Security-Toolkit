@@ -12,8 +12,8 @@ import (
 )
 
 func TestRedactURLRemovesCredentialsAndSensitiveQueryValues(t *testing.T) {
-	got := RedactURL("https://user:pass@example.test/api/reset-password/canary-path-secret?access_token=canary-token&safe=hello&api_key=canary-key#fragment")
-	for _, secret := range []string{"user", "pass", "canary-token", "canary-key", "canary-path-secret", "fragment"} {
+	got := RedactURL("https://canary-user:canary-pass@example.test/api/reset-password/canary-path-secret?access_token=canary-token&safe=hello&api_key=canary-key#fragment")
+	for _, secret := range []string{"canary-user", "canary-pass", "canary-token", "canary-key", "canary-path-secret", "fragment"} {
 		if strings.Contains(got, secret) {
 			t.Fatalf("URL retained sensitive value %q: %s", secret, got)
 		}
