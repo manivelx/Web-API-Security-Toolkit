@@ -75,7 +75,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 
 - [x] Security headers: CSP, nosniff, frame embedding, Referrer-Policy, Permissions-Policy, and HTTPS HSTS.
 - [x] Cookie Secure, HttpOnly, and SameSite attributes on HTTPS responses.
-- [ ] CORS configuration candidates.
+- [x] Conservative CORS wildcard/null-origin candidates (not origin-reflection testing).
 - [x] Server and X-Powered-By header-presence review candidates (values are not disclosed).
 - [ ] Verbose error-page detection.
 - [ ] TLS protocol and certificate metadata.
