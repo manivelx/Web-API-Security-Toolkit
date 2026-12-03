@@ -34,13 +34,15 @@ func TestRedactHeadersAndText(t *testing.T) {
 		"X-Client-Secret": []string{"canary-client-secret"},
 		"Location":        []string{"/next?token=canary-location-secret"},
 		"Link":            []string{"<https://example.test/?api_key=canary-link-secret>; rel=next"},
+		"X-Session-ID":    []string{"canary-session-secret"},
+		"X-Access-Key":    []string{"canary-access-key-secret"},
 	}
 	got := RedactHeaders(headers)
 	encoded, err := json.Marshal(got)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, secret := range []string{"canary-bearer", "canary-cookie", "canary-api-key", "canary-client-secret", "canary-location-secret", "canary-link-secret", "alice@example.test", "415-555-0123"} {
+	for _, secret := range []string{"canary-bearer", "canary-cookie", "canary-api-key", "canary-client-secret", "canary-location-secret", "canary-link-secret", "canary-session-secret", "canary-access-key-secret", "alice@example.test", "415-555-0123"} {
 		if strings.Contains(string(encoded), secret) {
 			t.Fatalf("redacted headers retained %q: %s", secret, encoded)
 		}
