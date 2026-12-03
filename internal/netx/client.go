@@ -321,7 +321,7 @@ func (c *Client) waitRate(ctx context.Context) error {
 			c.mu.Unlock()
 			return nil
 		}
-		wait := time.Duration((1 - c.tokens)/c.rate*float64(time.Second))
+		wait := time.Duration((1 - c.tokens) / c.rate * float64(time.Second))
 		c.mu.Unlock()
 
 		timer := time.NewTimer(wait)
