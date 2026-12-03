@@ -200,15 +200,16 @@ func AnalyzeBody(body []byte, contentType, evidenceRef string) []Finding {
 	if strings.TrimSpace(evidenceRef) == "" || len(body) == 0 {
 		return nil
 	}
-	if contentType != "" {
-		mediaType, _, err := mime.ParseMediaType(contentType)
-		if err == nil &&
-			!strings.HasPrefix(strings.ToLower(mediaType), "text/") &&
-			!strings.Contains(strings.ToLower(mediaType), "json") &&
-			!strings.Contains(strings.ToLower(mediaType), "xml") &&
-			!strings.Contains(strings.ToLower(mediaType), "javascript") {
-			return nil
-		}
+	mediaType, _, err := mime.ParseMediaType(contentType)
+	if err != nil {
+		return nil
+	}
+	mediaType = strings.ToLower(mediaType)
+	if !strings.HasPrefix(mediaType, "text/") &&
+		!strings.Contains(mediaType, "json") &&
+		!strings.Contains(mediaType, "xml") &&
+		!strings.Contains(mediaType, "javascript") {
+		return nil
 	}
 	if len(body) > 1<<20 {
 		body = body[:1<<20]
