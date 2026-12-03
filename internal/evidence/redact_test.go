@@ -25,12 +25,12 @@ func TestRedactURLRemovesCredentialsAndSensitiveQueryValues(t *testing.T) {
 
 func TestRedactHeadersAndText(t *testing.T) {
 	headers := http.Header{
-		"Authorization":    []string{"Bearer canary-bearer"},
-		"Cookie":           []string{"session=canary-cookie"},
-		"X-Request-Id":     []string{"request-123"},
-		"X-Debug-Info":     []string{"email=alice@example.test phone=415-555-0123"},
-		"X-Api-Key":        []string{"canary-api-key"},
-		"X-Client-Secret":  []string{"canary-client-secret"},
+		"Authorization":   []string{"Bearer canary-bearer"},
+		"Cookie":          []string{"session=canary-cookie"},
+		"X-Request-Id":    []string{"request-123"},
+		"X-Debug-Info":    []string{"email=alice@example.test phone=415-555-0123"},
+		"X-Api-Key":       []string{"canary-api-key"},
+		"X-Client-Secret": []string{"canary-client-secret"},
 	}
 	got := RedactHeaders(headers)
 	encoded, err := json.Marshal(got)
