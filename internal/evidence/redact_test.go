@@ -1,0 +1,129 @@
+package evidence
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestRedactURLRemovesCredentialsAndSensitiveQueryValues(t *testing.T) {
+	got := RedactURL("https://user:pass@example.test/api?access_token=canary-token&safe=hello&api_key=canary-key#fragment")
+	for _, secret := range []string{"user", "pass", "canary-token", "canary-key", "fragment"} {
+		if strings.Contains(got, secret) {
+			t.Fatalf("URL retained sensitive value %q: %s", secret, got)
+		}
+	}
+	if !strings.Contains(got, "safe=hello") || !strings.Contains(got, "access_token=%5BREDACTED%5D") {
+		t.Fatalf("unexpected redacted URL: %s", got)
+	}
+}
+
+func TestRedactHeadersAndText(t *testing.T) {
+	headers := http.Header{
+		"Authorization": []string{"Bearer canary-bearer"},
+		"Cookie":        []string{"session=canary-cookie"},
+		"X-Request-Id":  []string{"request-123"},
+		"X-Debug-Info":  []string{"email=alice@example.test phone=415-555-0123"},
+		"X-Api-Key":     []string{"canary-api-key"},
+	}
+	got := RedactHeaders(headers)
+	encoded, err := json.Marshal(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"canary-bearer", "canary-cookie", "canary-api-key", "alice@example.test", "415-555-0123"} {
+		if strings.Contains(string(encoded), secret) {
+			t.Fatalf("redacted headers retained %q: %s", secret, encoded)
+		}
+	}
+	if got.Get("Authorization") != nil {
+		// The return value is a map, not http.Header; this branch is intentionally
+		// unreachable and prevents callers from assuming mutable input semantics.
+		t.Fatal("unexpected http.Header conversion")
+	}
+	if got["X-Request-Id"][0] != "request-123" {
+		t.Fatalf("non-sensitive header changed: %#v", got)
+	}
+}
+
+func TestNewRecordNeverPersistsBodyOrCanarySecrets(t *testing.T) {
+	headers := http.Header{
+		"Authorization": []string{"Bearer canary-header-secret"},
+		"Content-Type":  []string{"application/json"},
+	}
+	record, err := NewRecord(
+		"get",
+		"https://example.test/items?token=canary-query-secret",
+		http.StatusOK,
+		headers,
+		int64(len("canary-body-secret")),
+		time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, secret := range []string{"canary-header-secret", "canary-query-secret", "canary-body-secret"} {
+		if strings.Contains(string(encoded), secret) {
+			t.Fatalf("evidence record retained %q: %s", secret, encoded)
+		}
+	}
+	if record.ResponseBodySize != int64(len("canary-body-secret")) {
+		t.Fatalf("body size metadata lost: %d", record.ResponseBodySize)
+	}
+}
+
+func TestStoreWriteReadAndPermissions(t *testing.T) {
+	directory := filepath.Join(t.TempDir(), "evidence")
+	record, err := NewRecord("GET", "https://example.test/?api_key=hidden", 200, nil, 12, time.Unix(1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := Store{Directory: directory}
+	ref, err := store.Write(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ref != record.ID {
+		t.Fatalf("unexpected evidence ref: %s", ref)
+	}
+	loaded, err := store.Read(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded != record {
+		t.Fatalf("round-trip mismatch: %#v != %#v", loaded, record)
+	}
+	info, err := os.Stat(filepath.Join(directory, ref+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("evidence file permissions = %o, want 600", info.Mode().Perm())
+	}
+	if _, err := store.Write(record); err != nil {
+		t.Fatalf("idempotent write failed: %v", err)
+	}
+}
+
+func TestStoreRejectsTamperedRecordAndUnsafeReference(t *testing.T) {
+	directory := t.TempDir()
+	record, err := NewRecord("GET", "https://example.test/", 200, nil, 0, time.Unix(1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	record.URL = "https://attacker.test/"
+	if _, err := (Store{Directory: directory}).Write(record); err == nil {
+		t.Fatal("expected tampered record to be rejected")
+	}
+	if _, err := (Store{Directory: directory}).Read("../escape"); err == nil {
+		t.Fatal("expected unsafe reference to be rejected")
+	}
+}
