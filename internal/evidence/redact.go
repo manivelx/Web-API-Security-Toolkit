@@ -193,11 +193,14 @@ func sensitiveHeader(name string) bool {
 func sensitiveName(name string) bool {
 	normalised := normaliseName(name)
 	if strings.Contains(normalised, "authorization") ||
+		strings.Contains(normalised, "auth") ||
 		strings.Contains(normalised, "token") ||
 		strings.Contains(normalised, "secret") ||
-		strings.Contains(normalised, "apikey") ||
+		strings.Contains(normalised, "key") ||
 		strings.Contains(normalised, "password") ||
-		strings.Contains(normalised, "credential") {
+		strings.Contains(normalised, "credential") ||
+		strings.Contains(normalised, "session") ||
+		strings.Contains(normalised, "signature") {
 		return true
 	}
 	switch normalised {
@@ -211,7 +214,7 @@ func sensitiveName(name string) bool {
 func sensitivePathSegment(segment string) bool {
 	switch normaliseName(segment) {
 	case "auth", "authorization", "token", "accesstoken", "refreshtoken",
-		"apikey", "key", "secret", "password", "passwd", "session", "sessionid",
+		"apikey", "key", "accesskey", "secret", "password", "passwd", "session", "sessionid",
 		"reset", "resetpassword", "code", "signature":
 		return true
 	default:
