@@ -56,7 +56,7 @@ mode:
 		t.Fatal(err)
 	}
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
-	target := server.URL + "/item?api_key=canary-query-secret"
+	target := fmt.Sprintf("http://localhost:%s/item?api_key=canary-query-secret", portText)
 
 	if err := run([]string{"request", "--scope", scopePath, "--evidence-dir", evidenceDir, target}); err != nil {
 		t.Fatal(err)
