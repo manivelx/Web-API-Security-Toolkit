@@ -95,6 +95,22 @@ func TestFindingIDsAreStableForSameEvidenceAndCheck(t *testing.T) {
 	}
 }
 
+func TestAnalyzeReportsConservativeCORSConfigurationCandidates(t *testing.T) {
+	headers := http.Header{
+		"Access-Control-Allow-Origin":      []string{"*"},
+		"Access-Control-Allow-Credentials": []string{"true"},
+	}
+	findings := Analyze("https://api.example.test/", headers, "cors-evidence")
+	if !hasFinding(findings, "cors.wildcard.credentials_flag") {
+		t.Fatalf("expected wildcard/credentials CORS candidate, got %+v", findings)
+	}
+	for _, finding := range findings {
+		if strings.Contains(finding.Title+" "+finding.Description, "api.example.test") {
+			t.Fatalf("finding unexpectedly includes request-specific data: %+v", finding)
+		}
+	}
+}
+
 func hasFinding(findings []Finding, checkID string) bool {
 	for _, finding := range findings {
 		if finding.CheckID == checkID {
