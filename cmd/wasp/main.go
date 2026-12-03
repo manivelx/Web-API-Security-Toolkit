@@ -116,6 +116,7 @@ func run(args []string) error {
 		fmt.Printf("%s %d (%d response bytes)\nEvidence: %s\n", *method, result.StatusCode, len(result.Body), ref)
 		if cfg.Mode.Passive {
 			findings := checks.Analyze(fs.Arg(0), result.Header, ref)
+			findings = append(findings, checks.AnalyzeBody(result.Body, result.Header.Get("Content-Type"), ref)...)
 			if len(findings) == 0 {
 				fmt.Println("Passive checks: no candidates")
 			} else {
