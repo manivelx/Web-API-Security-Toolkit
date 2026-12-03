@@ -74,6 +74,9 @@ mode:
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := run([]string{"evidence", "show", "--dir", evidenceDir, ref}); err != nil {
+		t.Fatalf("evidence show command failed: %v", err)
+	}
 	encoded, err := os.ReadFile(filepath.Join(evidenceDir, entries[0].Name()))
 	if err != nil {
 		t.Fatal(err)
