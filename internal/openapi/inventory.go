@@ -254,7 +254,7 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 			required := boolValue(parameter["required"]) || location == "path"
 			byIdentity[identity] = Parameter{
 				Name: name, In: location, Required: required,
-				SchemaType: schemaType, SchemaRef:  schemaRef,
+				SchemaType: schemaType, SchemaRef: schemaRef,
 			}
 		}
 	}
@@ -288,7 +288,7 @@ func parseRequestBody(value any) *RequestBody {
 		result.Content = append(result.Content, MediaSchema{
 			MediaType:  safeText(mediaType, 128),
 			SchemaType: schemaType,
-			SchemaRef: schemaRef,
+			SchemaRef:  schemaRef,
 		})
 	}
 	return result
