@@ -14,11 +14,15 @@ func TestCandidateDeduplicationIsStableAcrossEvidenceAndTime(t *testing.T) {
 	first, err := NewCandidate("api.authz.object_access", "Cross identity access", "medium", "low",
 		"Review access for the supplied object.", "GET", "http://localhost:3000/api/items/17", evidenceOne,
 		time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	second, err := NewCandidate("api.authz.object_access", "Cross identity access", "medium", "low",
 		"Review access for the supplied object.", "GET", "http://localhost:3000/api/items/17", evidenceTwo,
 		time.Date(2026, 12, 4, 11, 0, 0, 0, time.UTC))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if first.ID != second.ID || first.DedupKey != second.DedupKey {
 		t.Fatal("evidence IDs and timestamps must not affect deduplication")
 	}
@@ -28,7 +32,9 @@ func TestCandidateDeduplicationIsStableAcrossEvidenceAndTime(t *testing.T) {
 func TestCandidateDeduplicationUsesCheckMethodAndTarget(t *testing.T) {
 	base, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceOne, time.Now())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	otherCheck, _ := NewCandidate("api.authz.function_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceOne, time.Now())
 	otherTarget, _ := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
@@ -44,19 +50,29 @@ func TestMergePreservesManualStatusAndUnionsEvidence(t *testing.T) {
 	at := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
 	first, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceOne, at)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	second, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceTwo, at.Add(time.Hour))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	merged, err := Merge(first, second)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(merged.EvidenceRefs) != 2 || merged.LastSeen != second.LastSeen {
 		t.Fatalf("unexpected merge result: %#v", merged)
 	}
 	validated, err := Transition(merged, StatusValidated, evidenceTwo, at.Add(2*time.Hour))
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	updated, err := Merge(validated, first)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if updated.Status != StatusValidated || updated.Validation == nil {
 		t.Fatal("new observation must not downgrade a manually validated finding")
 	}
@@ -65,13 +81,19 @@ func TestMergePreservesManualStatusAndUnionsEvidence(t *testing.T) {
 func TestTransitionRequiresManualEvidenceAndOnlyFromCandidate(t *testing.T) {
 	candidate, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceOne, time.Now())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Transition(candidate, StatusValidated, "bad-ref", time.Now()); !errors.Is(err, ErrInvalidTransition) {
 		t.Fatalf("expected invalid evidence to be rejected, got %v", err)
 	}
 	validated, err := Transition(candidate, StatusValidated, evidenceTwo, time.Now())
-	if err != nil { t.Fatal(err) }
-	if err := Validate(validated); err != nil { t.Fatalf("validated finding invalid: %v", err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Validate(validated); err != nil {
+		t.Fatalf("validated finding invalid: %v", err)
+	}
 	if _, err := Transition(validated, StatusFalsePositive, evidenceOne, time.Now()); !errors.Is(err, ErrInvalidTransition) {
 		t.Fatalf("terminal transition should be rejected, got %v", err)
 	}
@@ -82,10 +104,14 @@ func TestCandidateRedactsTargetAndDescription(t *testing.T) {
 		"Contact alice@example.test and token=secret-value", "GET",
 		"http://localhost:3000/api/items/17?access_token=secret-query",
 		evidenceOne, time.Now())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	encoded := candidate.Target + " " + candidate.Description
 	for _, secret := range []string{"secret-value", "alice@example.test", "secret-query"} {
-		if strings.Contains(encoded, secret) { t.Fatalf("sensitive value was not redacted: %s", secret) }
+		if strings.Contains(encoded, secret) {
+			t.Fatalf("sensitive value was not redacted: %s", secret)
+		}
 	}
 }
 
@@ -93,7 +119,9 @@ func TestCandidateRedactsTargetAndDescription(t *testing.T) {
 func TestValidateRejectsTamperedIdentityAndSensitiveMetadata(t *testing.T) {
 	candidate, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
 		"GET", "http://localhost:3000/api/items/17", evidenceOne, time.Now())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	shortKey := candidate
 	shortKey.DedupKey = "x"
