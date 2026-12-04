@@ -191,3 +191,36 @@ func hasCandidate(findings []Candidate, checkID string) bool {
 	}
 	return false
 }
+
+
+func TestParseTreatsEmptySecurityRequirementAsAnonymousAlternative(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Optional authentication
+security:
+  - {}
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /admin/secrets:
+    get:
+      responses:
+        "200":
+          description: OK
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := findEndpoint(t, inventory, "/admin/secrets", "GET")
+	if !endpoint.SecurityDeclared || endpoint.AuthRequired {
+		t.Fatalf("empty security alternative must permit anonymous access: %#v", endpoint)
+	}
+	if !hasCandidate(inventory.Findings, "api.sensitive_operation.anonymous") {
+		t.Fatalf("expected anonymous-access candidate, got %#v", inventory.Findings)
+	}
+}
