@@ -281,3 +281,53 @@ mode:
 		t.Fatalf("passive-only scope should reject active checks, got %v", err)
 	}
 }
+
+
+func TestActiveCompareObjectRejectsOutOfScopeURLAndMissingCredentials(t *testing.T) {
+	ownerEnv := "WASP_TEST_MISSING_OWNER"
+	otherEnv := "WASP_TEST_MISSING_OTHER"
+	t.Setenv(ownerEnv, "")
+	t.Setenv(otherEnv, "")
+
+	scopePath := filepath.Join(t.TempDir(), "active-scope.yaml")
+	scopeYAML := `version: 1
+assessment:
+  id: active-gate-test
+  authorization: "Local test lab"
+targets:
+  hosts: [localhost]
+  schemes: [http]
+  ports: [3000]
+  methods: [GET]
+  excluded_paths: []
+network:
+  allow_private_cidrs: ["127.0.0.0/8", "::1/128"]
+  deny_cidrs: ["169.254.0.0/16"]
+limits:
+  max_requests: 2
+  requests_per_second: 2
+  burst: 2
+  request_timeout: 2s
+  total_timeout: 5s
+  max_response_bytes: 1024
+  max_redirects: 0
+mode:
+  passive: true
+  active: true
+  allow_state_changing: false
+`
+	if err := os.WriteFile(scopePath, []byte(scopeYAML), 0600); err != nil {
+		t.Fatal(err)
+	}
+	baseArgs := []string{"active", "compare-object", "--scope", scopePath,
+		"--owner-token-env", ownerEnv, "--other-token-env", otherEnv, "--confirm-authorized-lab"}
+
+	outOfScope := append(append([]string{}, baseArgs...), "--url", "http://example.test:3000/api/item/7")
+	if err := run(outOfScope); err == nil || !strings.Contains(err.Error(), "outside the configured GET scope") {
+		t.Fatalf("out-of-scope URL should be rejected before credential access, got %v", err)
+	}
+	missingCredentials := append(append([]string{}, baseArgs...), "--url", "http://localhost:3000/api/item/7")
+	if err := run(missingCredentials); err == nil || !strings.Contains(err.Error(), "non-empty credentials") {
+		t.Fatalf("missing credentials should be rejected before network activity, got %v", err)
+	}
+}
