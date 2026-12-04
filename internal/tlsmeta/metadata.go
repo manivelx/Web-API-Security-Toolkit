@@ -95,7 +95,7 @@ func versionName(version uint16) string {
 		return "TLS 1.2"
 	case tls.VersionTLS13:
 		return "TLS 1.3"
-	case tls.VersionSSL30:
+	case 0x0300:
 		return "SSL 3.0"
 	default:
 		return "unknown"
