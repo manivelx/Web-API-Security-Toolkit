@@ -10,16 +10,16 @@ import (
 
 // Certificate contains privacy-conscious metadata for the peer leaf
 // certificate. It deliberately excludes the raw certificate, subject,
- // issuer, serial number, and individual SAN values.
+// issuer, serial number, and individual SAN values.
 type Certificate struct {
-	SHA256Fingerprint string `json:"sha256_fingerprint"`
-	NotBefore         string `json:"not_before"`
-	NotAfter          string `json:"not_after"`
-	DNSNameCount      int    `json:"dns_name_count"`
-	IPAddressCount    int    `json:"ip_address_count"`
-	IsCA              bool   `json:"is_ca"`
+	SHA256Fingerprint  string `json:"sha256_fingerprint"`
+	NotBefore          string `json:"not_before"`
+	NotAfter           string `json:"not_after"`
+	DNSNameCount       int    `json:"dns_name_count"`
+	IPAddressCount     int    `json:"ip_address_count"`
+	IsCA               bool   `json:"is_ca"`
 	SignatureAlgorithm string `json:"signature_algorithm"`
-	Verified          bool   `json:"verified"`
+	Verified           bool   `json:"verified"`
 }
 
 // Metadata records negotiated connection properties without retaining raw
