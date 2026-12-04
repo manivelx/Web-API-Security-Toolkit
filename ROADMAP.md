@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented on `development`; full validation is pending. Keep `main` unchanged.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented on `development`; full validation of the latest OpenAPI changes is pending. Keep `main` unchanged.
 
 ## Project objective
 
@@ -93,6 +93,7 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 - [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
 - [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
 - [ ] Map candidate checks to OWASP API Security Top 10 and CWE identifiers where appropriate.
+- [ ] Complete cross-platform validation of OpenAPI import and candidate checks.
 
 ## Phase 5 — Opt-in active lab checks
 
