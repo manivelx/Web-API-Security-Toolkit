@@ -1,6 +1,6 @@
 # Phase 6 — Finding Lifecycle and Reports
 
-**Status:** Phase 6A finding identity/lifecycle model and Phase 6B append-only local persistence implemented and CI-validated on Linux, Windows, and macOS; CLI management and report generation remain in progress  
+**Status:** Phase 6A model, Phase 6B append-only persistence, and Phase 6C CLI lifecycle commands implemented and CI-validated on Linux, Windows, and macOS; report generation remains in progress  
 **Branch:** `development`
 
 ## Goal
@@ -37,12 +37,16 @@ Concurrency note: snapshots are collision-safe across concurrent writers, but `O
 
 ## 6C — CLI lifecycle
 
-Planned commands:
+Implemented commands:
 
-- List findings by status.
-- Show one finding and its evidence references.
-- Mark a candidate validated or false-positive only with a separately captured evidence reference and explicit operator confirmation.
-- Reject unsupported transitions and missing evidence.
+- `wasp findings list [--status candidate|validated|false_positive]` lists the latest snapshot for each finding.
+- `wasp findings show <finding-id>` displays one validated finding record and its evidence references.
+- `wasp findings transition --id <finding-id> --status validated|false_positive --evidence-ref <sha256> --confirm-manual-review` records a manual status transition.
+- Transition commands verify that the supplied evidence reference exists and passes evidence-store integrity validation.
+- Unsupported transitions, missing confirmation, and unknown evidence references are rejected.
+- A matching active comparison automatically persists one candidate linked to both response-metadata evidence records.
+
+The transition command does not assert that evidence is substantively sufficient; the operator is responsible for reviewing the evidence before confirming.
 
 ## 6D — Reports
 
@@ -54,10 +58,10 @@ Planned outputs:
 
 ## Acceptance criteria
 
-- Repeated observations of the same check/method/redacted target deduplicate.
-- Different checks, methods, or targets remain distinct.
-- New observations never downgrade validated or false-positive status.
-- Automated checks can create candidates but cannot validate them.
-- Every manual state transition requires a valid evidence reference.
-- Redaction is applied before findings are persisted or displayed.
-- Unit, race, vet, build, and cross-platform CI pass.
+- [x] Repeated observations of the same check/method/redacted target deduplicate.
+- [x] Different checks, methods, or targets remain distinct.
+- [x] New observations never downgrade validated or false-positive status.
+- [x] Automated checks can create candidates but cannot validate them.
+- [x] Every manual state transition requires a valid evidence reference.
+- [x] Redaction is applied before findings are persisted or displayed.
+- [x] Unit, race, vet, build, and cross-platform CI pass.
