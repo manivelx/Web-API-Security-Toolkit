@@ -119,7 +119,7 @@ func Parse(data []byte) (*Inventory, error) {
 		if globalSecurity == nil {
 			return nil, fmt.Errorf("%w: security must be an array", ErrInvalidSpec)
 		}
-		if _, err := securityNames(globalSecurity); err != nil {
+		if _, _, err := securityNames(globalSecurity); err != nil {
 			return nil, err
 		}
 	}
@@ -173,7 +173,7 @@ func Parse(data []byte) (*Inventory, error) {
 					return nil, fmt.Errorf("%w: operation security must be an array", ErrInvalidSpec)
 				}
 			}
-			security, err := securityNames(securityValue)
+			security, authRequired, err := securityNames(securityValue)
 			if err != nil {
 				return nil, err
 			}
@@ -186,7 +186,7 @@ func Parse(data []byte) (*Inventory, error) {
 				RequestBody:      parseRequestBody(operation["requestBody"]),
 				ResponseCodes:    sortedKeys(object(operation["responses"])),
 				SecurityDeclared: securityDeclared,
-				AuthRequired:     len(security) > 0,
+				AuthRequired:     authRequired,
 				SecuritySchemes:  security,
 			}
 			inventory.Endpoints = append(inventory.Endpoints, endpoint)
@@ -316,19 +316,26 @@ func schemaSummary(value any) (string, string) {
 	return typeName, ref
 }
 
-func securityNames(value any) ([]string, error) {
+func securityNames(value any) ([]string, bool, error) {
 	if value == nil {
-		return nil, nil
+		return nil, false, nil
 	}
 	requirements, ok := value.([]any)
 	if !ok {
-		return nil, fmt.Errorf("%w: security must be an array", ErrInvalidSpec)
+		return nil, false, fmt.Errorf("%w: security must be an array", ErrInvalidSpec)
 	}
 	set := make(map[string]struct{})
+	authRequired := len(requirements) > 0
 	for _, requirement := range requirements {
 		entry, ok := objectValue(requirement)
 		if !ok {
-			return nil, fmt.Errorf("%w: security requirement must be an object", ErrInvalidSpec)
+			return nil, false, fmt.Errorf("%w: security requirement must be an object", ErrInvalidSpec)
+		}
+		// Security Requirement Objects are OR alternatives. An empty object
+		// explicitly permits an anonymous alternative, even if another
+		// alternative names one or more schemes.
+		if len(entry) == 0 {
+			authRequired = false
 		}
 		for name := range entry {
 			if safe := safeText(name, 128); safe != "" {
@@ -341,7 +348,7 @@ func securityNames(value any) ([]string, error) {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	return names, nil
+	return names, authRequired, nil
 }
 
 func candidatesFor(endpoint Endpoint) []Candidate {
