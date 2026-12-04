@@ -332,7 +332,6 @@ mode:
 	}
 }
 
-
 func TestResolvedCommitPrefersExplicitAndUsesBuildRevisionFallback(t *testing.T) {
 	settings := []debug.BuildSetting{{Key: "vcs.revision", Value: "1234567890abcdef1234567890abcdef12345678"}}
 	if got := resolvedCommit("abcdef0123456789", settings); got != "abcdef012345" {
