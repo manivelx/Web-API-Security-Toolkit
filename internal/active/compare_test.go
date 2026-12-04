@@ -118,7 +118,6 @@ func TestCompareObjectTransportFailureIsInconclusive(t *testing.T) {
 	}
 }
 
-
 func TestCompareObjectEmptySuccessfulResponsesDoNotCreateCandidate(t *testing.T) {
 	requester := &fakeRequester{responses: []*netx.Response{
 		{StatusCode: http.StatusOK, Header: http.Header{}},
