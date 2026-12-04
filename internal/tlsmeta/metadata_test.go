@@ -22,12 +22,12 @@ func TestFromConnectionStateCapturesSafeTLSMetadata(t *testing.T) {
 		SignatureAlgorithm: x509.SHA256WithRSA,
 	}
 	state := &tls.ConnectionState{
-		Version:           tls.VersionTLS13,
-		CipherSuite:       tls.TLS_AES_128_GCM_SHA256,
+		Version:            tls.VersionTLS13,
+		CipherSuite:        tls.TLS_AES_128_GCM_SHA256,
 		NegotiatedProtocol: "h2",
-		DidResume:         true,
-		PeerCertificates:  []*x509.Certificate{certificate},
-		VerifiedChains:    [][]*x509.Certificate{{certificate}},
+		DidResume:          true,
+		PeerCertificates:   []*x509.Certificate{certificate},
+		VerifiedChains:     [][]*x509.Certificate{{certificate}},
 	}
 
 	got := FromConnectionState(state)
