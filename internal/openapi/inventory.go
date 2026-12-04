@@ -88,7 +88,7 @@ var operationMethods = []string{"get", "put", "post", "delete", "options", "head
 var sensitiveTerms = []string{
 	"admin", "auth", "login", "logout", "register", "password", "reset",
 	"payment", "billing", "transfer", "role", "permission", "token",
-	"credential", "user", "account", "secret", "key",
+	"credential", "user", "account", "secret", "api_key", "api-key", "apikey",
 }
 
 // Parse imports an OpenAPI 3.0, 3.1, or 3.2 document into a bounded metadata
