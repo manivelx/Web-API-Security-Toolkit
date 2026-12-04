@@ -116,6 +116,9 @@ func Parse(data []byte) (*Inventory, error) {
 
 	globalSecurity, globalSecurityDeclared := document["security"]
 	if globalSecurityDeclared {
+		if globalSecurity == nil {
+			return nil, fmt.Errorf("%w: security must be an array", ErrInvalidSpec)
+		}
 		if _, err := securityNames(globalSecurity); err != nil {
 			return nil, err
 		}
@@ -166,6 +169,9 @@ func Parse(data []byte) (*Inventory, error) {
 			if operationSecurity, exists := operation["security"]; exists {
 				securityValue = operationSecurity
 				securityDeclared = true
+				if operationSecurity == nil {
+					return nil, fmt.Errorf("%w: operation security must be an array", ErrInvalidSpec)
+				}
 			}
 			security, err := securityNames(securityValue)
 			if err != nil {
@@ -347,29 +353,56 @@ func candidatesFor(endpoint Endpoint) []Candidate {
 			break
 		}
 	}
-	if !sensitive || endpoint.AuthRequired {
+	if endpoint.AuthRequired {
 		return nil
 	}
 
-	checkID := "api.sensitive_operation.security_missing"
-	title := "Sensitive-looking API operation has no effective security requirement"
-	description := "Review whether this operation should require authentication; the OpenAPI document declares no effective security requirement."
-	if endpoint.SecurityDeclared {
+	checkID := ""
+	title := ""
+	description := ""
+	severity := "medium"
+	switch {
+	case sensitive && endpoint.SecurityDeclared:
 		checkID = "api.sensitive_operation.anonymous"
 		title = "Sensitive-looking API operation explicitly permits anonymous access"
 		description = "The operation overrides or clears inherited security requirements; confirm anonymous access is intentional."
+	case sensitive:
+		checkID = "api.sensitive_operation.security_missing"
+		title = "Sensitive-looking API operation has no effective security requirement"
+		description = "Review whether this operation should require authentication; the OpenAPI document declares no effective security requirement."
+	case isMutatingMethod(endpoint.Method) && endpoint.SecurityDeclared:
+		checkID = "api.mutating_operation.anonymous"
+		title = "Mutating API operation explicitly permits anonymous access"
+		description = "The operation has no effective security requirement; confirm unauthenticated state changes are intentional."
+		severity = "low"
+	case isMutatingMethod(endpoint.Method):
+		checkID = "api.mutating_operation.security_missing"
+		title = "Mutating API operation has no declared security requirement"
+		description = "Review whether this state-changing operation should inherit or declare an authentication requirement."
+		severity = "low"
+	default:
+		return nil
 	}
 	sum := sha256.Sum256([]byte(checkID + "\x00" + endpoint.Method + "\x00" + endpoint.Path))
 	return []Candidate{{
 		ID:          "WASP-API-" + hex.EncodeToString(sum[:8]),
 		CheckID:     checkID,
-		Severity:    "medium",
+		Severity:    severity,
 		Confidence:  "low",
 		Path:        endpoint.Path,
 		Method:      endpoint.Method,
 		Title:       title,
 		Description: description,
 	}}
+}
+
+func isMutatingMethod(method string) bool {
+	switch method {
+	case "POST", "PUT", "PATCH", "DELETE":
+		return true
+	default:
+		return false
+	}
 }
 
 func stringList(value any, maxItems, maxLength int) []string {
