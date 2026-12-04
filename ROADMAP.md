@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented on `development`; cross-platform validation of the OpenAPI inventory and CLI integration tests is pending. Keep `main` unchanged.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
 
 ## Project objective
 
@@ -81,7 +81,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Capture negotiated TLS version, cipher suite, ALPN, session-resumption state, and privacy-conscious peer-certificate metadata in evidence.
 - [x] Add evidence-linked passive checks for deprecated protocols, certificate verification metadata, validity windows, and certificates expiring within 30 days.
 - [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
-- [ ] Complete full validation of the TLS additions on Linux, Windows, and macOS CI, including Linux race tests and supported desktop cross-compilation.
+- [x] Complete full validation of the TLS additions on Linux, Windows, and macOS CI, including Linux race tests and supported desktop cross-compilation.
 
 Design: [docs/implementation/PHASE-3-PASSIVE-CHECKS.md](docs/implementation/PHASE-3-PASSIVE-CHECKS.md)
 
@@ -93,7 +93,7 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 - [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
 - [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
 - [ ] Map candidate checks to OWASP API Security Top 10 and CWE identifiers where appropriate.
-- [ ] Complete cross-platform validation of OpenAPI import and candidate checks.
+- [x] Complete cross-platform validation of OpenAPI import and candidate checks.
 
 ## Phase 5 — Opt-in active lab checks
 
