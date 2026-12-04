@@ -18,18 +18,18 @@ type Requester interface {
 }
 
 type Observation struct {
-	StatusCode int
-	BodySize   int64
-	Header     http.Header
-	TLS        *tlsmeta.Metadata
+	StatusCode  int
+	BodySize    int64
+	Header      http.Header
+	TLS         *tlsmeta.Metadata
 	fingerprint [32]byte
 }
 
 type Comparison struct {
-	Owner      Observation
-	Other      Observation
-	Outcome    string
-	Candidate  bool
+	Owner       Observation
+	Other       Observation
+	Outcome     string
+	Candidate   bool
 	Explanation string
 }
 
@@ -75,10 +75,12 @@ func CompareObject(ctx context.Context, requester Requester, rawURL, ownerToken,
 		result.Outcome = "access-denied"
 		result.Explanation = "The other identity received an authorization-denial response for the supplied object URL."
 	case other.StatusCode >= 200 && other.StatusCode < 300 &&
-		owner.BodySize == other.BodySize && owner.fingerprint == other.fingerprint:
+		owner.BodySize > 0 && owner.BodySize == other.BodySize && owner.fingerprint == other.fingerprint:
 		result.Outcome = "potential-cross-identity-exposure"
 		result.Candidate = true
 		result.Explanation = "Both identities received matching successful representations. This is a low-confidence review candidate, not proof of a vulnerability; confirm object ownership, sensitivity, and intended sharing."
+	case other.StatusCode >= 200 && other.StatusCode < 300 && owner.BodySize == 0 && other.BodySize == 0:
+		result.Explanation = "Both identities received empty successful responses; there is no representation to compare."
 	case other.StatusCode >= 200 && other.StatusCode < 300:
 		result.Explanation = "The other identity received a successful but different representation; manual review is required."
 	default:
@@ -99,9 +101,9 @@ func observe(response *netx.Response) Observation {
 	response.Body = nil
 	return Observation{
 		StatusCode: response.StatusCode,
-		BodySize: int64(len(body)),
-		Header: response.Header.Clone(),
-		TLS: response.TLS,
+		BodySize:    int64(len(body)),
+		Header:      response.Header.Clone(),
+		TLS:         response.TLS,
 		fingerprint: fingerprint,
 	}
 }
