@@ -1,6 +1,6 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 3 IN PROGRESS</sub></p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 5 IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
@@ -11,13 +11,14 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 1B: exact-host URL/method/port/path policy and special-use IP classification implemented with unit tests.
 - Phase 1C/1D: bounded HTTP client and adversarial tests cover redirect revalidation, DNS/IP checks, pinned-IP dialing, request budgets, rate limiting, deadlines, response cleanup, IPv6, proxy isolation, and architecture boundaries. The expanded suite passes on Linux, Windows, and macOS; Linux race tests and amd64/arm64 cross-compilation pass.
 - Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and verified evidence retrieval are implemented.
-- Phase 3: initial passive checks cover security headers, HTTPS HSTS, cookie attributes, conservative CORS candidates, bounded in-memory error-signature checks, and server-header presence. Findings are evidence-linked and never include raw header or cookie values; latest expanded checks pass on Linux and Windows; macOS validation is queued.
-- No vulnerability scanner or checks are available.
+- Phase 3: passive web checks and TLS metadata are implemented.
+- Phase 4: offline OpenAPI 3.x inventory, bounded local component/schema resolution, and conservative security/property review candidates are implemented and CI-validated on Linux, Windows, and macOS.
+- Phase 5: the first opt-in, read-only paired-identity comparison is implemented on `development`; CI validation is in progress. It compares one operator-supplied object URL using two Bearer tokens from environment variables. It is not a general-purpose scanner and emits only low-confidence candidates.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
 Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
 
-See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 1 Blueprint](docs/implementation/PHASE-1-BLUEPRINT.md), and [ROADMAP.md](ROADMAP.md).
+See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 4 OpenAPI Inventory](docs/implementation/PHASE-4-OPENAPI-INVENTORY.md), [Phase 5 Active Lab Checks](docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md), and [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -33,7 +34,7 @@ go run ./cmd/wasp request --scope configs/scope.example.yaml http://localhost:30
 wasp evidence show <reference>
 ```
 
-Scope validation is offline and sends no network traffic. The sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target.
+Scope validation is offline and sends no network traffic. The passive sample scope is restricted to a local lab on `localhost:3000`; it does not authorise any other target. `configs/active-lab.example.yaml` is a separate loopback-only scope for the opt-in read-only lab comparison. Do not use it for any service other than your own local Juice Shop instance.
 
 ## Design priority — scope before requests
 
@@ -54,6 +55,23 @@ A single policy-enforcing HTTP client owns all outbound assessment requests. Red
 - Bounded request rate, total requests, response size, and execution time.
 - Separate approval for state-changing methods.
 - Access-control observations remain candidates until validated.
+
+## Opt-in paired-identity lab comparison
+
+The first active workflow compares one exact, operator-supplied object URL using an owner identity and a second identity. It requires an active-enabled scope, an explicit `--confirm-authorized-lab` flag, and two distinct Bearer-token environment variables. It sends at most two sequential GET requests, does not follow redirects when credentials are attached, and never persists credentials, response bodies, or body fingerprints. A matching successful representation is only a low-confidence candidate; confirm object ownership, sensitivity, and intended sharing manually.
+
+Example command shape (set both token environment variables through a secure local mechanism; never put token values in command-line arguments or config files):
+
+```sh
+go run ./cmd/wasp active compare-object \
+  --scope configs/active-lab.example.yaml \
+  --url http://localhost:3000/api/resource/EXPLICIT_OBJECT_ID \
+  --owner-token-env WASP_OWNER_TOKEN \
+  --other-token-env WASP_OTHER_TOKEN \
+  --confirm-authorized-lab
+```
+
+The active lab scope permits only GET on localhost port 3000, limits the assessment to two requests, and keeps state-changing methods disabled. The operator must ensure the tokens belong to two different principals and that the exact object URL is authorised for testing.
 
 ## Evidence handling
 
