@@ -411,7 +411,6 @@ func TestFindingsTransitionRejectsUnknownEvidenceReference(t *testing.T) {
 	}
 }
 
-
 func TestFindingsReportCLIWritesMarkdownAndJSONWithoutOverwrite(t *testing.T) {
 	findingDir := filepath.Join(t.TempDir(), "findings")
 	item, err := findings.NewCandidate("api.authz.object_access", "Potential cross-identity object access",
