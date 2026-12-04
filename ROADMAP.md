@@ -129,10 +129,13 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 - [x] Add append-only owner-only finding snapshots with bounded read/write validation.
 - [x] Preserve status and evidence history across repeated observations without downgrading manual states.
 
-### 6C — CLI lifecycle and reports
+### 6C — CLI lifecycle
 
 - [x] List and show findings.
 - [x] Add evidence-gated manual status transitions.
+
+### 6D — Reports
+
 - [x] Generate deterministic Markdown and JSON reports with metadata-only content and safe file creation.
 - [ ] Optionally add SARIF output.
 - [ ] Import ZAP/Nuclei findings as unverified until independently validated.
@@ -142,6 +145,7 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 
 Research/preparation: [Local Juice Shop BOLA demonstration](docs/labs/JUICE-SHOP-BOLA-REPRODUCTION.md)
 
+- [x] Add a secure, fixed-target two-account Juice Shop BOLA runner with hidden token prompts and isolated evidence/report storage.
 - [ ] Add reproducible local OWASP Juice Shop and crAPI lab setup.
 - [ ] Execute the two-identity Juice Shop basket BOLA comparison against the operator's local instance.
 - [ ] Add integration tests for expected findings and expected absences.
