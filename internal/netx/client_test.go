@@ -280,7 +280,6 @@ func TestDoFallsBackAcrossValidatedDualStackAnswers(t *testing.T) {
 	}
 }
 
-
 func TestDoCapturesVerifiedTLSMetadata(t *testing.T) {
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("secure"))
