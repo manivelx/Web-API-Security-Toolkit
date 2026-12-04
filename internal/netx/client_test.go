@@ -360,7 +360,6 @@ mode:
 	}
 }
 
-
 func TestDoWithBearerAddsCredentialWithoutExposingIt(t *testing.T) {
 	const secret = "test-token_123=="
 	server, port := testServer(t, func(w http.ResponseWriter, r *http.Request) {
