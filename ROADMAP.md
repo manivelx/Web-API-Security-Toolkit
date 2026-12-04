@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 OpenAPI inventory with qualified OWASP/CWE mappings are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 OpenAPI inventory, including bounded local schema analysis and qualified OWASP/CWE mappings, are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
 
 ## Project objective
 
@@ -93,7 +93,7 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 - [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
 - [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
 - [x] Attach qualified OWASP API2/API5 and CWE-306/CWE-862 review references; preserve MITRE mapping guidance.
-- [x] Complete cross-platform validation of initial OpenAPI import and security-declaration candidates.\n- [ ] Add bounded local JSON Pointer resolution for request/response schemas with cycle, depth, and node limits.\n- [ ] Inventory sensitive-looking request/response property paths without retaining schema examples or values.\n- [ ] Add conservative API3/CWE review candidates for writable and exposed sensitive properties.\n- [ ] Complete adversarial and cross-platform CI validation for schema analysis.
+- [x] Complete cross-platform validation of initial OpenAPI import and security-declaration candidates.\n- [x] Add bounded local JSON Pointer resolution for request/response schemas with cycle, depth, and node limits.\n- [x] Inventory sensitive-looking request/response property paths without retaining schema examples or values.\n- [x] Add conservative API3/CWE review candidates for writable and exposed sensitive properties, respecting readOnly/writeOnly semantics.\n- [x] Complete adversarial and cross-platform CI validation for schema analysis.
 
 ## Phase 5 — Opt-in active lab checks
 
