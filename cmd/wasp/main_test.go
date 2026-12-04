@@ -413,26 +413,55 @@ func TestFindingsTransitionRejectsUnknownEvidenceReference(t *testing.T) {
 
 
 func TestFindingsReportCLIWritesMarkdownAndJSONWithoutOverwrite(t *testing.T) {
- findingDir := filepath.Join(t.TempDir(), "findings")
- item, err := findings.NewCandidate("api.authz.object_access", "Potential cross-identity object access",
-  "medium", "low", "Review object ownership.", "GET",
-  "http://localhost:3000/rest/basket/7", strings.Repeat("a", 64), time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC))
- if err != nil { t.Fatal(err) }
- if _, err := (findings.Store{Directory:findingDir}).Write(item); err != nil { t.Fatal(err) }
+	findingDir := filepath.Join(t.TempDir(), "findings")
+	item, err := findings.NewCandidate("api.authz.object_access", "Potential cross-identity object access",
+		"medium", "low", "Review object ownership.", "GET",
+		"http://localhost:3000/rest/basket/7", strings.Repeat("a", 64), time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (findings.Store{Directory: findingDir}).Write(item); err != nil {
+		t.Fatal(err)
+	}
 
- markdownPath := filepath.Join(t.TempDir(), "report.md")
- if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "markdown", "--out", markdownPath}); err != nil { t.Fatal(err) }
- markdown, err := os.ReadFile(markdownPath); if err != nil { t.Fatal(err) }
- if !strings.Contains(string(markdown), item.ID) || !strings.Contains(string(markdown), "Remediation guidance") { t.Fatalf("incomplete Markdown report: %s", markdown) }
- info, err := os.Stat(markdownPath); if err != nil { t.Fatal(err) }
- if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 { t.Fatalf("report permissions = %o, want 600", info.Mode().Perm()) }
- if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "markdown", "--out", markdownPath}); err == nil { t.Fatal("report command overwrote existing file") }
+	markdownPath := filepath.Join(t.TempDir(), "report.md")
+	if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "markdown", "--out", markdownPath}); err != nil {
+		t.Fatal(err)
+	}
+	markdown, err := os.ReadFile(markdownPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(markdown), item.ID) || !strings.Contains(string(markdown), "Remediation guidance") {
+		t.Fatalf("incomplete Markdown report: %s", markdown)
+	}
+	info, err := os.Stat(markdownPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
+		t.Fatalf("report permissions = %o, want 600", info.Mode().Perm())
+	}
+	if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "markdown", "--out", markdownPath}); err == nil {
+		t.Fatal("report command overwrote existing file")
+	}
 
- jsonPath := filepath.Join(t.TempDir(), "report.json")
- if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "json", "--out", jsonPath}); err != nil { t.Fatal(err) }
- encoded, err := os.ReadFile(jsonPath); if err != nil { t.Fatal(err) }
- var report findings.Report
- if err := json.Unmarshal(encoded, &report); err != nil { t.Fatal(err) }
- if report.FindingCount != 1 || report.Findings[0].ID != item.ID { t.Fatalf("unexpected JSON report: %#v", report) }
- if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "xml"}); err == nil { t.Fatal("unsupported report format accepted") }
+	jsonPath := filepath.Join(t.TempDir(), "report.json")
+	if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "json", "--out", jsonPath}); err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := os.ReadFile(jsonPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report findings.Report
+	if err := json.Unmarshal(encoded, &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.FindingCount != 1 || report.Findings[0].ID != item.ID {
+		t.Fatalf("unexpected JSON report: %#v", report)
+	}
+	if err := run([]string{"findings", "report", "--dir", findingDir, "--format", "xml"}); err == nil {
+		t.Fatal("unsupported report format accepted")
+	}
 }
