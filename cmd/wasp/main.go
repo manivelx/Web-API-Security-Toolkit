@@ -32,7 +32,6 @@ func main() {
 	}
 }
 
-
 func buildSettings() []debug.BuildSetting {
 	info, ok := debug.ReadBuildInfo()
 	if !ok {
