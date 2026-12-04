@@ -182,6 +182,10 @@ func runActive(args []string) error {
 	}
 	ownerToken, ownerOK := os.LookupEnv(*ownerEnv)
 	otherToken, otherOK := os.LookupEnv(*otherEnv)
+	// Remove the credentials from this process environment immediately after
+	// reading them; the values are used only for the two in-memory requests.
+	_ = os.Unsetenv(*ownerEnv)
+	_ = os.Unsetenv(*otherEnv)
 	if !ownerOK || !otherOK || ownerToken == "" || otherToken == "" {
 		return fmt.Errorf("both named identity environment variables must contain non-empty credentials")
 	}
