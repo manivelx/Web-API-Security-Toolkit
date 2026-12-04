@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/active"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/checks"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
@@ -81,6 +82,8 @@ func run(args []string) error {
 		return encoder.Encode(record)
 	case "openapi":
 		return runOpenAPI(args[1:])
+	case "active":
+		return runActive(args[1:])
 	case "request":
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
@@ -136,6 +139,108 @@ func run(args []string) error {
 	default:
 		return fmt.Errorf("unknown command %q (try --help)", args[0])
 	}
+}
+
+
+func runActive(args []string) error {
+	if len(args) == 0 || args[0] != "compare-object" {
+		return fmt.Errorf("expected: wasp active compare-object --scope <file> --url <url> --owner-token-env <name> --other-token-env <name> --confirm-authorized-lab")
+	}
+	fs := flag.NewFlagSet("active compare-object", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	scopePath := fs.String("scope", "", "path to active-enabled scope YAML")
+	targetURL := fs.String("url", "", "exact object URL supplied by the operator")
+	ownerEnv := fs.String("owner-token-env", "", "environment variable containing the owner Bearer token")
+	otherEnv := fs.String("other-token-env", "", "environment variable containing the other identity Bearer token")
+	evidenceDir := fs.String("evidence-dir", ".wasp/evidence", "directory for redacted response metadata")
+	confirmed := fs.Bool("confirm-authorized-lab", false, "acknowledge that this exact target is an authorised lab")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 || *scopePath == "" || *targetURL == "" ||
+		*ownerEnv == "" || *otherEnv == "" {
+		return fmt.Errorf("scope, URL, both token environment-variable names, and --confirm-authorized-lab are required")
+	}
+	if !*confirmed {
+		return fmt.Errorf("active lab acknowledgement required: pass --confirm-authorized-lab")
+	}
+	if !validEnvironmentName(*ownerEnv) || !validEnvironmentName(*otherEnv) || *ownerEnv == *otherEnv {
+		return fmt.Errorf("two distinct valid token environment-variable names are required")
+	}
+	cfg, err := config.LoadScope(*scopePath)
+	if err != nil {
+		return err
+	}
+	if !cfg.Mode.Active {
+		return fmt.Errorf("active comparison refused: scope must set mode.active=true")
+	}
+	policy, err := scope.New(cfg)
+	if err != nil {
+		return err
+	}
+	if _, err := policy.AuthorizeURL(*targetURL, "GET"); err != nil {
+		return fmt.Errorf("object URL is outside the configured GET scope: %w", err)
+	}
+	ownerToken, ownerOK := os.LookupEnv(*ownerEnv)
+	otherToken, otherOK := os.LookupEnv(*otherEnv)
+	if !ownerOK || !otherOK || ownerToken == "" || otherToken == "" {
+		return fmt.Errorf("both named identity environment variables must contain non-empty credentials")
+	}
+	if ownerToken == otherToken {
+		return active.ErrIdenticalCredentials
+	}
+	client, err := netx.New(policy, cfg.Limits, nil)
+	if err != nil {
+		return err
+	}
+	comparison, err := active.CompareObject(context.Background(), client, *targetURL, ownerToken, otherToken)
+	if err != nil {
+		return err
+	}
+
+	store := evidence.Store{Directory: *evidenceDir}
+	ownerRecord, err := evidence.NewRecordWithTLS("GET", *targetURL, comparison.Owner.StatusCode,
+		comparison.Owner.Header, comparison.Owner.BodySize, comparison.Owner.TLS, time.Now())
+	if err != nil {
+		return fmt.Errorf("prepare owner evidence: %w", err)
+	}
+	ownerRef, err := store.Write(ownerRecord)
+	if err != nil {
+		return fmt.Errorf("save owner evidence: %w", err)
+	}
+	fmt.Printf("Owner identity: HTTP %d (%d response bytes)\n", comparison.Owner.StatusCode, comparison.Owner.BodySize)
+	fmt.Printf("Owner evidence: %s\n", ownerRef)
+	if comparison.Other.Header != nil {
+		otherRecord, err := evidence.NewRecordWithTLS("GET", *targetURL, comparison.Other.StatusCode,
+			comparison.Other.Header, comparison.Other.BodySize, comparison.Other.TLS, time.Now())
+		if err != nil {
+			return fmt.Errorf("prepare other-identity evidence: %w", err)
+		}
+		otherRef, err := store.Write(otherRecord)
+		if err != nil {
+			return fmt.Errorf("save other-identity evidence: %w", err)
+		}
+		fmt.Printf("Other identity: HTTP %d (%d response bytes)\n", comparison.Other.StatusCode, comparison.Other.BodySize)
+		fmt.Printf("Other evidence: %s\n", otherRef)
+	}
+	fmt.Printf("Outcome: %s\n%s\n", comparison.Outcome, comparison.Explanation)
+	if comparison.Candidate {
+		fmt.Println("Finding status: candidate (manual validation required; not a confirmed vulnerability)")
+	}
+	return nil
+}
+
+func validEnvironmentName(value string) bool {
+	if value == "" {
+		return false
+	}
+	for i, r := range value {
+		if !((r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') ||
+			(r == '_' ) || (i > 0 && r >= '0' && r <= '9')) {
+			return false
+		}
+	}
+	return true
 }
 
 func runOpenAPI(args []string) error {
@@ -208,11 +313,16 @@ Usage:
   wasp evidence show [--dir <directory>] <reference>
   wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
   wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]
+  wasp active compare-object --scope <file> --url <url> --owner-token-env <name> --other-token-env <name> --confirm-authorized-lab
   wasp --help
 
 Scope validation is offline and sends no network traffic.
 The request command sends one bounded GET or HEAD request through the
 scope-enforcing client, saves redacted metadata (never the body), and runs passive response-header, body-signature, and TLS metadata checks when enabled. It performs no active probes.
 The OpenAPI inventory command parses a local 3.x specification offline, records
-endpoint/security metadata, and emits conservative candidates without resolving external references.`)
+endpoint/security metadata, and emits conservative candidates without resolving external references.
+The active compare-object command requires active-enabled scope, explicit lab acknowledgement,
+two distinct Bearer-token environment variables, and one operator-supplied object URL.
+It performs at most two sequential GET requests through the scope-enforcing client; it never
+persists credentials, response bodies, or body fingerprints.`)
 }
