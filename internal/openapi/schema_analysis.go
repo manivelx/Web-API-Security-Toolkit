@@ -3,7 +3,6 @@ package openapi
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -206,4 +205,3 @@ func newSchemaCandidate(endpoint Endpoint, checkID, title, description string) C
 	}
 }
 
-var _ = fmt.Sprintf
