@@ -1,6 +1,6 @@
 # Phase 4 — OpenAPI Inventory
 
-**Status:** Initial offline OpenAPI 3.x inventory and security-declaration candidate checks implemented and CI-validated on Linux, Windows, and macOS.
+**Status:** Initial offline OpenAPI 3.x inventory, security-declaration candidates, and OWASP/CWE mappings implemented on `development`; cross-platform validation of the mapping update is pending.
 
 ## Supported input
 
@@ -31,7 +31,7 @@ The initial candidate rules flag:
 - Sensitive-looking operations that explicitly clear inherited security.
 - State-changing operations without an effective security requirement.
 
-Candidates are low-confidence review prompts, not confirmed authorization vulnerabilities. A public login, registration, health, or other intentionally anonymous operation can be legitimate. Review the application design and runtime authorization before changing policy.
+Candidates are low-confidence review prompts, not confirmed authorization vulnerabilities. Related references are attached for OWASP API5:2023 (Broken Function Level Authorization), CWE-862 (Missing Authorization), and CWE-285 (Improper Authorization). These mappings identify relevant review areas; they do not establish that the API is vulnerable. A public login, registration, health, or other intentionally anonymous operation can be legitimate. Review the application design and runtime authorization before changing policy.
 
 ## CLI
 
@@ -47,5 +47,5 @@ Without `--out`, JSON is written to standard output. When `--out` is supplied, t
 - This command is offline and sends no HTTP requests.
 - It does not resolve `$ref` values, follow remote URLs, or execute examples.
 - It inventories declared security metadata; it does not prove that authentication or authorization is enforced by the running API.
-- It does not yet map candidates to OWASP API Security Top 10 or CWE identifiers.
+- The initial authorization mappings are deliberately broad; endpoint-level object authorization and runtime policy cannot be inferred from an OpenAPI document.
 - Swagger/OpenAPI 2.0, callbacks, webhooks, deep schema expansion, and runtime endpoint discovery remain future work.
