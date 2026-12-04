@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -141,7 +142,14 @@ func (w *schemaWalker) resolveLocalRef(ref string) (any, string, bool) {
 }
 
 func isSensitiveProperty(name string) bool {
-	normalized := strings.ToLower(name)
+	var normalizedBuilder strings.Builder
+	for i, r := range name {
+		if unicode.IsUpper(r) && i > 0 {
+			normalizedBuilder.WriteByte('_')
+		}
+		normalizedBuilder.WriteRune(unicode.ToLower(r))
+	}
+	normalized := normalizedBuilder.String()
 	normalized = strings.NewReplacer("-", "_", ".", "_", " ", "_").Replace(normalized)
 	parts := strings.FieldsFunc(normalized, func(r rune) bool { return r == '_' })
 	joined := strings.Join(parts, "_")
