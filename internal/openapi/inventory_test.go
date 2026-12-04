@@ -235,7 +235,6 @@ paths:
 	}
 }
 
-
 func TestRepositoryOpenAPIExampleParses(t *testing.T) {
 	specPath := filepath.Join("..", "..", "configs", "openapi.example.yaml")
 	data, err := os.ReadFile(specPath)
