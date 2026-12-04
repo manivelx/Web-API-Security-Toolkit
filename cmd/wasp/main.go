@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/active"
@@ -30,6 +32,35 @@ func main() {
 	}
 }
 
+
+func buildSettings() []debug.BuildSetting {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return nil
+	}
+	return info.Settings
+}
+
+func resolvedCommit(explicit string, settings []debug.BuildSetting) string {
+	if explicit != "" && explicit != "unknown" {
+		return shortCommit(explicit)
+	}
+	for _, setting := range settings {
+		if setting.Key == "vcs.revision" && setting.Value != "" {
+			return shortCommit(setting.Value)
+		}
+	}
+	return "unknown"
+}
+
+func shortCommit(value string) string {
+	value = strings.TrimSpace(value)
+	if len(value) > 12 {
+		return value[:12]
+	}
+	return value
+}
+
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
 		printUsage()
@@ -38,7 +69,7 @@ func run(args []string) error {
 
 	switch args[0] {
 	case "version":
-		fmt.Printf("wasp %s (commit %s)\n", version, commit)
+		fmt.Printf("wasp %s (commit %s)\n", version, resolvedCommit(commit, buildSettings()))
 		return nil
 	case "scope":
 		if len(args) < 2 || args[1] != "validate" {
