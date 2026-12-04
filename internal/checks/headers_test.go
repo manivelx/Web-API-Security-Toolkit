@@ -148,7 +148,6 @@ func hasFinding(findings []Finding, checkID string) bool {
 	return false
 }
 
-
 func TestAnalyzeTLSReportsDeprecatedProtocolAndCertificateProblems(t *testing.T) {
 	now := time.Now().UTC()
 	metadata := &tlsmeta.Metadata{
@@ -156,9 +155,9 @@ func TestAnalyzeTLSReportsDeprecatedProtocolAndCertificateProblems(t *testing.T)
 		PeerCertificate: &tlsmeta.Certificate{
 			NotBefore:          now.Add(-48 * time.Hour).Format(time.RFC3339Nano),
 			NotAfter:           now.Add(-time.Hour).Format(time.RFC3339Nano),
-			Verified:            false,
-			SHA256Fingerprint:   strings.Repeat("a", 64),
-			SignatureAlgorithm:  "SHA256-RSA",
+			Verified:           false,
+			SHA256Fingerprint:  strings.Repeat("a", 64),
+			SignatureAlgorithm: "SHA256-RSA",
 		},
 	}
 	findings := AnalyzeTLS(metadata, "tls-evidence")
