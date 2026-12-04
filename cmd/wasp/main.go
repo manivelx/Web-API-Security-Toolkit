@@ -379,7 +379,8 @@ func runFindings(args []string) error {
 			next = findings.StatusValidated
 		case string(findings.StatusFalsePositive):
 			next = findings.StatusFalsePositive
-		default: return fmt.Errorf("status must be validated or false_positive")
+		default:
+			return fmt.Errorf("status must be validated or false_positive")
 		}
 		if _, err := (evidence.Store{Directory: *evidenceDir}).Read(*evidenceRef); err != nil {
 			return fmt.Errorf("validation evidence reference is unavailable or invalid")
