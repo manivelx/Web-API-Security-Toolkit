@@ -1,6 +1,6 @@
 <h1 align="center">Web & API Security Toolkit</h1>
 <p align="center"><strong>Scope before traffic. Evidence before conclusions.</strong></p>
-<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 5 IN PROGRESS</sub></p>
+<p align="center"><sub>ACTIVE DEVELOPMENT · PHASE 6 IN PROGRESS</sub></p>
 
 A Go toolkit for authorised web-application and API security assessment. Its defining engineering property is centrally enforced scope: every assessment request must pass through one policy-enforcing network client. Passive assessment is the default; active testing is separately opted into and bounded.
 
@@ -13,12 +13,13 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and verified evidence retrieval are implemented.
 - Phase 3: passive web checks and TLS metadata are implemented.
 - Phase 4: offline OpenAPI 3.x inventory, bounded local component/schema resolution, and conservative security/property review candidates are implemented and CI-validated on Linux, Windows, and macOS.
-- Phase 5: the first opt-in, read-only paired-identity comparison is implemented on `development`; CI-validated on Linux, Windows, and macOS with Linux race tests and supported desktop cross-compilation. It compares one operator-supplied object URL using two Bearer tokens from environment variables. It is not a general-purpose scanner and emits only low-confidence candidates.
+- Phase 5: the first opt-in, read-only paired-identity comparison is implemented and CI-validated on Linux, Windows, and macOS with Linux race tests and supported desktop cross-compilation. It compares one operator-supplied object URL using two Bearer tokens from environment variables. It is not a general-purpose scanner and emits only low-confidence candidates.
+- Phase 6A: stable evidence-independent finding IDs, candidate/validated/false-positive lifecycle states, evidence-gated manual transitions, redaction, and merge-without-downgrade semantics are implemented and CI-validated. Local persistence and CLI/report integration are next.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
 Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
 
-See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 4 OpenAPI Inventory](docs/implementation/PHASE-4-OPENAPI-INVENTORY.md), [Phase 5 Active Lab Checks](docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md), and [ROADMAP.md](ROADMAP.md).
+See [Phase 0 Architecture](docs/architecture/PHASE-0-ARCHITECTURE.md), [Phase 4 OpenAPI Inventory](docs/implementation/PHASE-4-OPENAPI-INVENTORY.md), [Phase 5 Active Lab Checks](docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md), [Phase 6 Finding Lifecycle](docs/implementation/PHASE-6-FINDING-LIFECYCLE.md), and [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
