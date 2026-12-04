@@ -146,5 +146,5 @@ Usage:
 
 Scope validation is offline and sends no network traffic.
 The request command sends one bounded GET or HEAD request through the
-scope-enforcing client, saves redacted metadata (never the body), and runs passive header checks when enabled. It performs no active probes.`)
+scope-enforcing client, saves redacted metadata (never the body), and runs passive response-header, body-signature, and TLS metadata checks when enabled. It performs no active probes.`)
 }
