@@ -245,9 +245,6 @@ func (c *Client) do(ctx context.Context, method, rawURL, bearer string) (*Respon
 			if err != nil {
 				return nil, fmt.Errorf("invalid redirect location")
 			}
-			if bearer != "" && !sameOrigin(decision.URL, next) {
-				return nil, fmt.Errorf("credential-bearing redirect changed origin; request stopped")
-			}
 			redirects = append(redirects, redactURL(decision.URL))
 			current = next.String()
 			continue
@@ -377,23 +374,6 @@ func (c *Client) waitRate(ctx context.Context) error {
 		case <-timer.C:
 		}
 	}
-}
-
-func sameOrigin(a, b *url.URL) bool {
-	if a == nil || b == nil || !strings.EqualFold(a.Scheme, b.Scheme) ||
-		!strings.EqualFold(a.Hostname(), b.Hostname()) {
-		return false
-	}
-	port := func(u *url.URL) string {
-		if value := u.Port(); value != "" {
-			return value
-		}
-		if strings.EqualFold(u.Scheme, "https") {
-			return "443"
-		}
-		return "80"
-	}
-	return port(a) == port(b)
 }
 
 func isRedirect(status int) bool {
