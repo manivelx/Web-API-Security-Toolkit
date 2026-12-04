@@ -236,7 +236,7 @@ func validEnvironmentName(value string) bool {
 	}
 	for i, r := range value {
 		if !((r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') ||
-			(r == '_' ) || (i > 0 && r >= '0' && r <= '9')) {
+			(r == '_') || (i > 0 && r >= '0' && r <= '9')) {
 			return false
 		}
 	}
