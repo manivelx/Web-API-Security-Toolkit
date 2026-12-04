@@ -247,9 +247,16 @@ func parseParameters(document map[string]any, groups ...any) ([]Parameter, error
 			return nil, fmt.Errorf("%w: parameters must be an array", ErrInvalidSpec)
 		}
 		for _, value := range values {
-			parameter := resolveLocalObject(value, document)
-			if parameter == nil {
-				continue
+			rawParameter, ok := objectValue(value)
+			if !ok {
+				return nil, fmt.Errorf("%w: parameter must be an object", ErrInvalidSpec)
+			}
+			parameter := rawParameter
+			if stringValue(rawParameter["$ref"]) != "" {
+				parameter = resolveLocalObject(value, document)
+				if parameter == nil {
+					continue
+				}
 			}
 			name := safeText(stringValue(parameter["name"]), 128)
 			location := strings.ToLower(safeText(stringValue(parameter["in"]), 32))
