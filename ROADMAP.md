@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phases 1–4 are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Phase 5 safety design is documented; implementation has not started. Keep `main` unchanged.
+**Status:** Phases 1–5 first slice are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Phase 5 currently provides a bounded, read-only paired-identity comparison; broader active checks remain future work. Keep `main` unchanged.
 
 ## Project objective
 
@@ -104,13 +104,13 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 
 Design: [docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md](docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md)
 
-- [ ] Implement credential-safe Bearer requests through `internal/netx`.
-- [ ] Add explicit active-mode and `--confirm-authorized-lab` gates.
-- [ ] Add paired-identity GET/HEAD comparison for one operator-supplied object URL.
-- [ ] Keep body fingerprints ephemeral; never persist bodies, hashes, or credentials.
-- [ ] Emit low-confidence candidates only; ambiguous results remain inconclusive.
-- [ ] Add fail-closed, redaction, and cross-platform adversarial tests.
-- [ ] Keep state-changing checks out of the first Phase 5 slice.
+- [x] Implement credential-safe Bearer requests through `internal/netx`.
+- [x] Add explicit active-mode and `--confirm-authorized-lab` gates.
+- [x] Add paired-identity GET-only comparison for one operator-supplied object URL.
+- [x] Keep body fingerprints ephemeral; never persist bodies, hashes, or credentials.
+- [x] Emit low-confidence candidates only; ambiguous results remain inconclusive.
+- [x] Add fail-closed, redaction, and cross-platform adversarial tests.
+- [x] Keep state-changing checks out of the first Phase 5 slice.
 
 ## Phase 6 — Finding lifecycle and reports
 
