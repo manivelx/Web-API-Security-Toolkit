@@ -133,9 +133,14 @@ func Transition(finding Finding, next Status, evidenceRef string, at time.Time) 
 	evidenceRef = strings.ToLower(evidenceRef)
 	found := false
 	for _, ref := range updated.EvidenceRefs {
-		if ref == evidenceRef { found = true; break }
+		if ref == evidenceRef {
+			found = true
+			break
+		}
 	}
-	if !found { updated.EvidenceRefs = append(updated.EvidenceRefs, evidenceRef) }
+	if !found {
+		updated.EvidenceRefs = append(updated.EvidenceRefs, evidenceRef)
+	}
 	updated.Validation = &Validation{
 		Status: next,
 		EvidenceRef: evidenceRef,
@@ -155,24 +160,38 @@ func validate(f Finding) error {
 	if evidence.RedactURL(f.Target) != f.Target || evidence.RedactText(f.Description) != f.Description {
 		return ErrInvalidFinding
 	}
-	if _, err := time.Parse(time.RFC3339Nano, f.FirstSeen); err != nil { return ErrInvalidFinding }
-	if _, err := time.Parse(time.RFC3339Nano, f.LastSeen); err != nil { return ErrInvalidFinding }
+	if _, err := time.Parse(time.RFC3339Nano, f.FirstSeen); err != nil {
+		return ErrInvalidFinding
+	}
+	if _, err := time.Parse(time.RFC3339Nano, f.LastSeen); err != nil {
+		return ErrInvalidFinding
+	}
 	seenRefs := make(map[string]struct{}, len(f.EvidenceRefs))
 	for _, ref := range f.EvidenceRefs {
 		if !validEvidenceRef(ref) || ref != strings.ToLower(ref) {
 			return ErrInvalidFinding
 		}
-		if _, exists := seenRefs[ref]; exists { return ErrInvalidFinding }
+		if _, exists := seenRefs[ref]; exists {
+			return ErrInvalidFinding
+		}
 		seenRefs[ref] = struct{}{}
 	}
-	if f.DedupKey != makeDedupKey(f.CheckID, f.Method, f.Target) || f.ID != "WASP-"+f.DedupKey[:16] { return ErrInvalidFinding }
-	if f.Status == StatusCandidate && f.Validation != nil { return ErrInvalidFinding }
+	if f.DedupKey != makeDedupKey(f.CheckID, f.Method, f.Target) || f.ID != "WASP-"+f.DedupKey[:16] {
+		return ErrInvalidFinding
+	}
+	if f.Status == StatusCandidate && f.Validation != nil {
+		return ErrInvalidFinding
+	}
 	if f.Status != StatusCandidate {
 		if f.Validation == nil || f.Validation.Status != f.Status || !validEvidenceRef(f.Validation.EvidenceRef) {
 			return ErrInvalidFinding
 		}
-		if _, exists := seenRefs[f.Validation.EvidenceRef]; !exists { return ErrInvalidFinding }
-		if _, err := time.Parse(time.RFC3339Nano, f.Validation.RecordedAt); err != nil { return ErrInvalidFinding }
+		if _, exists := seenRefs[f.Validation.EvidenceRef]; !exists {
+			return ErrInvalidFinding
+		}
+		if _, err := time.Parse(time.RFC3339Nano, f.Validation.RecordedAt); err != nil {
+			return ErrInvalidFinding
+		}
 	}
 	return nil
 }
@@ -183,23 +202,33 @@ func makeDedupKey(checkID, method, target string) string {
 }
 
 func validEvidenceRef(ref string) bool {
-	if len(ref) != 64 { return false }
+	if len(ref) != 64 {
+		return false
+	}
 	_, err := hex.DecodeString(ref)
 	return err == nil
 }
 
 func validSeverity(value string) bool {
-	switch value { case "info", "low", "medium", "high", "critical": return true }
+	switch value {
+	case "info", "low", "medium", "high", "critical":
+		return true
+	}
 	return false
 }
 
 func validConfidence(value string) bool {
-	switch value { case "low", "medium", "high": return true }
+	switch value {
+	case "low", "medium", "high":
+		return true
+	}
 	return false
 }
 
 // Validate exposes structural validation to the persistence boundary.
 func Validate(f Finding) error {
-	if err := validate(f); err != nil { return fmt.Errorf("%w", err) }
+	if err := validate(f); err != nil {
+		return fmt.Errorf("%w", err)
+	}
 	return nil
 }
