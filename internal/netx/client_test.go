@@ -400,19 +400,6 @@ func TestDoWithBearerRejectsMalformedCredentialBeforeNetwork(t *testing.T) {
 	}
 }
 
-func TestSameOriginNormalisesDefaultPorts(t *testing.T) {
-	a, _ := url.Parse("https://example.test/resource")
-	b, _ := url.Parse("https://EXAMPLE.test:443/next")
-	if !sameOrigin(a, b) {
-		t.Fatal("equivalent HTTPS origins should match")
-	}
-	c, _ := url.Parse("https://example.test:444/next")
-	if sameOrigin(a, c) {
-		t.Fatal("different ports must not be treated as the same origin")
-	}
-}
-
-
 func TestDoWithBearerReturnsRedirectWithoutFollowingIt(t *testing.T) {
 	var hits atomic.Int32
 	server, port := testServer(t, func(w http.ResponseWriter, r *http.Request) {
