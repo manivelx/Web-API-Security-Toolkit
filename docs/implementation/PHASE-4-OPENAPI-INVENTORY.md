@@ -1,6 +1,6 @@
 # Phase 4 — OpenAPI Inventory
 
-**Status:** Offline OpenAPI 3.x inventory, security-declaration candidates, and bounded local request/response schema analysis implemented; cross-platform CI validation is pending for the latest schema-analysis changes.
+**Status:** Offline OpenAPI 3.x inventory, security-declaration candidates, and bounded local request/response schema analysis implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass.
 
 ## Supported input
 
@@ -21,7 +21,7 @@ The importer records:
 - Declared response status codes.
 - Global and operation-level security inheritance, effective security scheme names, and security-scheme metadata.
 
-The importer does not retain descriptions, examples, example values, request bodies, or full schemas. Schema findings retain only the request/response location, media type/status, and sensitive-looking property path/name. Local schema references are resolved in memory only; external references are omitted and never fetched.
+The importer does not retain descriptions, examples, example values, request bodies, or full schemas. Schema findings retain only the request/response location, media type/status, and sensitive-looking property path/name. Directional semantics are respected: read-only request properties and write-only response properties are excluded from their respective review candidates. Local schema references are resolved in memory only; external references are omitted and never fetched.
 
 ## Candidate checks
 
