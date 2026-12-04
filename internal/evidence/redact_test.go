@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 func TestRedactURLRemovesCredentialsAndSensitiveQueryValues(t *testing.T) {
@@ -163,5 +165,54 @@ func TestStoreRejectsTamperedRecordAndUnsafeReference(t *testing.T) {
 	}
 	if _, err := (Store{Directory: directory}).Read("../escape"); err == nil {
 		t.Fatal("expected unsafe reference to be rejected")
+	}
+}
+
+
+func TestStoreRoundTripsTLSMetadataWithoutRawCertificate(t *testing.T) {
+	metadata := &tlsmeta.Metadata{
+		Version:            "TLS 1.3",
+		CipherSuite:        "TLS_AES_128_GCM_SHA256",
+		NegotiatedProtocol: "h2",
+		PeerCertificate: &tlsmeta.Certificate{
+			SHA256Fingerprint:   strings.Repeat("a", 64),
+			NotBefore:           "2026-12-01T00:00:00Z",
+			NotAfter:            "2027-12-01T00:00:00Z",
+			DNSNameCount:        2,
+			IPAddressCount:      1,
+			SignatureAlgorithm:  "SHA256-RSA",
+			Verified:             true,
+		},
+	}
+	record, err := NewRecordWithTLS("GET", "https://example.test/", 200, nil, 32, metadata, time.Unix(1, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	metadata.PeerCertificate.SHA256Fingerprint = "caller-mutated"
+	if record.TLS.PeerCertificate.SHA256Fingerprint != strings.Repeat("a", 64) {
+		t.Fatal("record retained caller-owned TLS metadata")
+	}
+	encoded, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), "Raw") || strings.Contains(string(encoded), "example.test") && strings.Contains(string(encoded), "internal") {
+		t.Fatalf("TLS evidence unexpectedly contains raw certificate material: %s", encoded)
+	}
+	store := Store{Directory: t.TempDir()}
+	ref, err := store.Write(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := store.Read(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(loaded, record) {
+		t.Fatalf("TLS evidence round-trip mismatch: %#v != %#v", loaded.TLS, record.TLS)
+	}
+	loaded.TLS.Version = "TLS 1.0"
+	if _, err := store.Write(loaded); err == nil {
+		t.Fatal("store accepted TLS metadata changed without a matching evidence reference")
 	}
 }
