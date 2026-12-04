@@ -1,0 +1,38 @@
+version: 1
+
+assessment:
+  id: local-juice-shop-active-lab
+  authorization: "Operator-owned local OWASP Juice Shop lab; active checks are explicitly authorised only for this local instance"
+
+targets:
+  hosts:
+    - localhost
+  schemes:
+    - http
+  ports:
+    - 3000
+  methods:
+    - GET
+  excluded_paths:
+    - /logout
+
+network:
+  allow_private_cidrs:
+    - 127.0.0.0/8
+    - ::1/128
+  deny_cidrs:
+    - 169.254.0.0/16
+
+limits:
+  max_requests: 2
+  requests_per_second: 2
+  burst: 2
+  request_timeout: 5s
+  total_timeout: 30s
+  max_response_bytes: 1048576
+  max_redirects: 0
+
+mode:
+  passive: true
+  active: true
+  allow_state_changing: false
