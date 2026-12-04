@@ -117,3 +117,18 @@ func TestCompareObjectTransportFailureIsInconclusive(t *testing.T) {
 		t.Fatalf("transport failure must remain inconclusive: %#v", got)
 	}
 }
+
+
+func TestCompareObjectEmptySuccessfulResponsesDoNotCreateCandidate(t *testing.T) {
+	requester := &fakeRequester{responses: []*netx.Response{
+		{StatusCode: http.StatusOK, Header: http.Header{}},
+		{StatusCode: http.StatusOK, Header: http.Header{}},
+	}}
+	got, err := CompareObject(context.Background(), requester, "http://localhost:3000/api/item/7", "owner-token", "other-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Candidate || got.Outcome != "inconclusive" {
+		t.Fatalf("empty representations must not create a candidate: %#v", got)
+	}
+}
