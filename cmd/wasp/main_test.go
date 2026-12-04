@@ -1,16 +1,19 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/openapi"
 )
 
 func TestRequestCommandPersistsOnlyRedactedMetadata(t *testing.T) {
@@ -95,5 +98,50 @@ func TestEvidenceShowRejectsUnknownReference(t *testing.T) {
 	err := run([]string{"evidence", "show", "--dir", t.TempDir(), strings.Repeat("0", 64)})
 	if err == nil {
 		t.Fatal("expected unknown evidence reference to be rejected")
+	}
+}
+
+
+func TestRunOpenAPIWritesPrivateInventoryWithoutOverwriting(t *testing.T) {
+	directory := t.TempDir()
+	specPath := filepath.Join(directory, "spec.yaml")
+	outputPath := filepath.Join(directory, "inventory.json")
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: CLI test API
+paths:
+  /health:
+    get:
+      responses:
+        "200":
+          description: OK
+`)
+	if err := os.WriteFile(specPath, spec, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := runOpenAPI([]string{"inventory", "--file", specPath, "--out", outputPath}); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(outputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0600 {
+		t.Fatalf("inventory permissions = %o, want 600", info.Mode().Perm())
+	}
+	encoded, err := os.ReadFile(outputPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory openapi.Inventory
+	if err := json.Unmarshal(encoded, &inventory); err != nil {
+		t.Fatal(err)
+	}
+	if inventory.EndpointCount != 1 || inventory.Endpoints[0].Path != "/health" {
+		t.Fatalf("unexpected CLI inventory: %#v", inventory)
+	}
+	if err := runOpenAPI([]string{"inventory", "--file", specPath, "--out", outputPath}); err == nil {
+		t.Fatal("CLI overwrote an existing inventory file")
 	}
 }
