@@ -76,6 +76,8 @@ type Mapping struct {
 	Framework string `json:"framework"`
 	ID        string `json:"id"`
 	Name      string `json:"name"`
+	Guidance  string `json:"mapping_guidance"`
+	Reference string `json:"reference_url"`
 }
 
 type Candidate struct {
@@ -408,28 +410,45 @@ func candidatesFor(endpoint Endpoint) []Candidate {
 		Method:      endpoint.Method,
 		Title:       title,
 		Description: description,
-		Mappings:    authorizationMappings(),
+		Mappings:    authorizationMappings(checkID),
 	}}
 }
 
-func authorizationMappings() []Mapping {
-	return []Mapping{
-		{
-			Framework: "OWASP API Security Top 10 (2023)",
-			ID:        "API5:2023",
-			Name:      "Broken Function Level Authorization",
-		},
-		{
-			Framework: "CWE",
-			ID:        "CWE-862",
-			Name:      "Missing Authorization",
-		},
-		{
-			Framework: "CWE",
-			ID:        "CWE-285",
-			Name:      "Improper Authorization",
-		},
+func authorizationMappings(checkID string) []Mapping {
+	mappings := make([]Mapping, 0, 4)
+	if strings.HasPrefix(checkID, "api.sensitive_operation.") {
+		mappings = append(mappings,
+			Mapping{
+				Framework: "OWASP API Security Top 10 (2023)",
+				ID:        "API2:2023",
+				Name:      "Broken Authentication",
+				Guidance:  "related-review-reference",
+				Reference: "https://api-security.owasp.org/editions/2023/en/0xa2-broken-authentication/",
+			},
+			Mapping{
+				Framework: "OWASP API Security Top 10 (2023)",
+				ID:        "API5:2023",
+				Name:      "Broken Function Level Authorization",
+				Guidance:  "related-review-reference",
+				Reference: "https://api-security.owasp.org/editions/2023/en/0xa5-broken-function-level-authorization/",
+			},
+			Mapping{
+				Framework: "CWE",
+				ID:        "CWE-306",
+				Name:      "Missing Authentication for Critical Functionality",
+				Guidance:  "allowed",
+				Reference: "https://cwe.mitre.org/data/definitions/306.html",
+			},
+		)
 	}
+	mappings = append(mappings, Mapping{
+		Framework: "CWE",
+		ID:        "CWE-862",
+		Name:      "Missing Authorization",
+		Guidance:  "allowed-with-review",
+		Reference: "https://cwe.mitre.org/data/definitions/862.html",
+	})
+	return mappings
 }
 
 func isMutatingMethod(method string) bool {
