@@ -94,3 +94,25 @@ func TestParseScopeRejectsNonCanonicalCIDR(t *testing.T) {
 		t.Fatal("expected CIDR with host bits set to be rejected")
 	}
 }
+
+
+func TestActiveLabExampleIsNarrowAndReadOnly(t *testing.T) {
+	cfg, err := LoadScope("../../configs/active-lab.example.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Mode.Active || cfg.Mode.AllowStateChanging {
+		t.Fatalf("active lab example must enable active mode but forbid state changes: %#v", cfg.Mode)
+	}
+	if len(cfg.Targets.Hosts) != 1 || cfg.Targets.Hosts[0] != "localhost" ||
+		len(cfg.Targets.Ports) != 1 || cfg.Targets.Ports[0] != 3000 ||
+		len(cfg.Targets.Schemes) != 1 || cfg.Targets.Schemes[0] != "http" {
+		t.Fatalf("active lab example is not restricted to localhost:3000: %#v", cfg.Targets)
+	}
+	if len(cfg.Targets.Methods) != 1 || cfg.Targets.Methods[0] != "GET" {
+		t.Fatalf("active lab example must permit GET only: %#v", cfg.Targets.Methods)
+	}
+	if cfg.Limits.MaxRequests != 2 || cfg.Limits.MaxRedirects != 0 {
+		t.Fatalf("active lab example must have a two-request budget and no redirects: %#v", cfg.Limits)
+	}
+}
