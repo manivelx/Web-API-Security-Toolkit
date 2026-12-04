@@ -301,7 +301,7 @@ assessment:
   id: local-tls-test
   authorization: "Local httptest TLS server"
 targets:
-  hosts: [localhost]
+  hosts: [127.0.0.1]
   schemes: [https]
   ports: [%d]
   methods: [GET, HEAD]
@@ -340,7 +340,7 @@ mode:
 	transport := client.http.Transport.(*http.Transport)
 	transport.TLSClientConfig.RootCAs = roots
 
-	got, err := client.Do(context.Background(), "GET", fmt.Sprintf("https://localhost:%d/", port))
+	got, err := client.Do(context.Background(), "GET", fmt.Sprintf("https://127.0.0.1:%d/", port))
 	if err != nil {
 		t.Fatal(err)
 	}
