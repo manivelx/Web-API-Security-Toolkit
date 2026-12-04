@@ -1,6 +1,6 @@
 # Phase 4 — OpenAPI Inventory
 
-**Status:** Offline OpenAPI 3.x inventory, security-declaration candidates, and bounded local request/response schema analysis implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass.
+**Status:** Offline OpenAPI 3.x inventory, security-declaration candidates, and bounded local component-reference and request/response schema analysis implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass.
 
 ## Supported input
 
@@ -21,7 +21,7 @@ The importer records:
 - Declared response status codes.
 - Global and operation-level security inheritance, effective security scheme names, and security-scheme metadata.
 
-The importer does not retain descriptions, examples, example values, request bodies, or full schemas. Schema findings retain only the request/response location, media type/status, and sensitive-looking property path/name. Directional semantics are respected: read-only request properties and write-only response properties are excluded from their respective review candidates. Local schema references are resolved in memory only; external references are omitted and never fetched.
+The importer does not retain descriptions, examples, example values, request bodies, or full schemas. Schema findings retain only the request/response location, media type/status, and sensitive-looking property path/name. Directional semantics are respected: read-only request properties and write-only response properties are excluded from their respective review candidates. Local JSON Pointer references are resolved in memory only for schemas, parameters, request bodies, and response objects, with a 16-hop reference-chain limit and cycle detection; external references are omitted and never fetched.
 
 ## Candidate checks
 
@@ -45,7 +45,7 @@ Without `--out`, JSON is written to standard output. When `--out` is supplied, t
 ## Safety boundary and limitations
 
 - This command is offline and sends no HTTP requests.
-- It resolves bounded local JSON Pointer references in request/response schemas only; it never follows remote URLs or executes examples. Parameter, request-body, response-object, and path-item `$ref` expansion remains unsupported.
+- It resolves bounded local JSON Pointer references in request/response schemas only; it never follows remote URLs or executes examples. Path-item `$ref` expansion, reference siblings/overlays, and exhaustive OpenAPI reference semantics remain unsupported.
 - It inventories declared security metadata; it does not prove that authentication or authorization is enforced by the running API.
 - The initial authorization mappings are deliberately broad; endpoint-level object authorization and runtime policy cannot be inferred from an OpenAPI document.
 - Swagger/OpenAPI 2.0, callbacks, webhooks, full schema validation, exhaustive schema keyword semantics, and runtime endpoint discovery remain future work.
