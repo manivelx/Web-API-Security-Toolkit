@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 OpenAPI inventory with qualified OWASP/CWE mappings are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
 
 ## Project objective
 
