@@ -1,6 +1,8 @@
 package openapi
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -230,5 +232,24 @@ paths:
 	}
 	if !hasCandidate(inventory.Findings, "api.sensitive_operation.anonymous") {
 		t.Fatalf("expected anonymous-access candidate, got %#v", inventory.Findings)
+	}
+}
+
+
+func TestRepositoryOpenAPIExampleParses(t *testing.T) {
+	specPath := filepath.Join("..", "..", "configs", "openapi.example.yaml")
+	data, err := os.ReadFile(specPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inventory, err := Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inventory.EndpointCount != 4 {
+		t.Fatalf("expected four example operations, got %d", inventory.EndpointCount)
+	}
+	if len(inventory.Findings) != 1 || inventory.Findings[0].CheckID != "api.sensitive_operation.anonymous" {
+		t.Fatalf("unexpected example candidates: %#v", inventory.Findings)
 	}
 }
