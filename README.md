@@ -13,7 +13,7 @@ A Go toolkit for authorised web-application and API security assessment. Its def
 - Phase 2: redacted response-metadata records, content-derived evidence references, owner-only local storage, and verified evidence retrieval are implemented.
 - Phase 3: passive web checks and TLS metadata are implemented.
 - Phase 4: offline OpenAPI 3.x inventory, bounded local component/schema resolution, and conservative security/property review candidates are implemented and CI-validated on Linux, Windows, and macOS.
-- Phase 5: the first opt-in, read-only paired-identity comparison is implemented on `development`; CI validation is in progress. It compares one operator-supplied object URL using two Bearer tokens from environment variables. It is not a general-purpose scanner and emits only low-confidence candidates.
+- Phase 5: the first opt-in, read-only paired-identity comparison is implemented on `development`; CI-validated on Linux, Windows, and macOS with Linux race tests and supported desktop cross-compilation. It compares one operator-supplied object URL using two Bearer tokens from environment variables. It is not a general-purpose scanner and emits only low-confidence candidates.
 - Active development takes place on `development`. Keep `main` unchanged until a reviewed pull request is ready.
 
 Cross-platform policy: [Linux, Windows, macOS and FreeBSD](docs/architecture/CROSS-PLATFORM.md). CI is configured to test Linux, Windows and macOS and cross-compile desktop targets.
