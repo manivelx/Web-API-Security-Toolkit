@@ -17,6 +17,7 @@ import (
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/scope"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 var (
@@ -40,6 +41,7 @@ type Response struct {
 	Body      []byte
 	FinalURL  string
 	Redirects []string
+	TLS       *tlsmeta.Metadata
 }
 
 type destinationKey struct{}
@@ -195,7 +197,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			_ = resp.Body.Close()
 			requestCancel()
 			if location == "" {
-				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: redactURL(decision.URL), Redirects: redactedURLs(redirects)}, nil
+				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: redactURL(decision.URL), Redirects: redactedURLs(redirects), TLS: tlsmeta.FromConnectionState(resp.TLS)}, nil
 			}
 			if hop >= c.maxRedirects {
 				return nil, ErrRedirectLimit
@@ -227,6 +229,7 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			Body:       body,
 			FinalURL:   redactURL(decision.URL),
 			Redirects:  redirects,
+			TLS:        tlsmeta.FromConnectionState(resp.TLS),
 		}, nil
 	}
 }
