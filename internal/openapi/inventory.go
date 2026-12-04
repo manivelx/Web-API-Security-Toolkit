@@ -51,6 +51,7 @@ type Endpoint struct {
 	SecurityDeclared bool         `json:"security_declared"`
 	AuthRequired     bool         `json:"auth_required"`
 	SecuritySchemes  []string     `json:"security_schemes,omitempty"`
+	SchemaFindings   []SchemaFinding `json:"schema_findings,omitempty"`
 }
 
 type Parameter struct {
@@ -197,9 +198,11 @@ func Parse(data []byte) (*Inventory, error) {
 				SecurityDeclared: securityDeclared,
 				AuthRequired:     authRequired,
 				SecuritySchemes:  security,
+				SchemaFindings:   analyzeEndpointSchemas(document, operation),
 			}
 			inventory.Endpoints = append(inventory.Endpoints, endpoint)
 			inventory.Findings = append(inventory.Findings, candidatesFor(endpoint)...)
+			inventory.Findings = append(inventory.Findings, schemaCandidates(endpoint)...)
 		}
 	}
 	inventory.EndpointCount = len(inventory.Endpoints)
