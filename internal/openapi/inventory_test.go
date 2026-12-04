@@ -1,8 +1,8 @@
 package openapi
 
 import (
-	"os"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -253,7 +253,6 @@ func TestRepositoryOpenAPIExampleParses(t *testing.T) {
 		t.Fatalf("unexpected example candidates: %#v", inventory.Findings)
 	}
 }
-
 
 // TestSchemaAnalysisResolvesBoundedLocalReferencesAndFlagsSensitiveProperties checks
 // metadata-only request and response candidates through local JSON Pointer references.
