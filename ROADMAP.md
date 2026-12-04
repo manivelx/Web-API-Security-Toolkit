@@ -78,7 +78,8 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Conservative CORS wildcard/null-origin candidates (not origin-reflection testing).
 - [x] Server and X-Powered-By header-presence review candidates (values are not disclosed).
 - [x] Generic verbose-error signature candidates in bounded text-like response bodies (in-memory only).
-- [ ] TLS protocol and certificate metadata.
+- [x] Capture negotiated TLS version, cipher suite, ALPN, session-resumption state, and privacy-conscious peer-certificate metadata in evidence.
+- [x] Add evidence-linked passive checks for deprecated protocols, certificate verification metadata, validity windows, and certificates expiring within 30 days.
 - [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
 - [ ] Complete latest expanded-check validation on Linux, Windows, and macOS CI (Linux race tests and desktop cross-compilation pass; macOS job queued).
 
