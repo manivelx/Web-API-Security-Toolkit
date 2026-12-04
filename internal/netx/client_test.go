@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -357,5 +358,57 @@ mode:
 	}
 	if len(got.TLS.PeerCertificate.SHA256Fingerprint) != 64 {
 		t.Fatalf("unexpected certificate fingerprint: %#v", got.TLS.PeerCertificate)
+	}
+}
+
+
+func TestDoWithBearerAddsCredentialWithoutExposingIt(t *testing.T) {
+	const secret = "test-token_123=="
+	server, port := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer "+secret {
+			t.Errorf("Authorization header mismatch")
+		}
+		_, _ = w.Write([]byte("ok"))
+	})
+	defer server.Close()
+
+	resolver := &staticResolver{ips: []netip.Addr{parseIP(t, "127.0.0.1")}}
+	client := newTestClient(t, port, resolver, 2, 32, 0)
+	got, err := client.DoWithBearer(context.Background(), "GET", fmt.Sprintf("http://localhost:%d/object/1", port), secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.StatusCode != http.StatusOK || string(got.Body) != "ok" {
+		t.Fatalf("unexpected response status=%d", got.StatusCode)
+	}
+}
+
+func TestDoWithBearerRejectsMalformedCredentialBeforeNetwork(t *testing.T) {
+	server, port := testServer(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	defer server.Close()
+
+	resolver := &staticResolver{ips: []netip.Addr{parseIP(t, "127.0.0.1")}}
+	client := newTestClient(t, port, resolver, 2, 32, 0)
+	for _, token := range []string{"", "contains space", "bad\r\nheader", "bad=middle=value"} {
+		if _, err := client.DoWithBearer(context.Background(), "GET", fmt.Sprintf("http://localhost:%d/", port), token); err == nil {
+			t.Fatalf("expected malformed credential to be rejected")
+		}
+	}
+	if resolver.calls.Load() != 0 {
+		t.Fatalf("invalid credentials caused DNS/network preparation: %d lookups", resolver.calls.Load())
+	}
+}
+
+func TestSameOriginNormalisesDefaultPorts(t *testing.T) {
+	a, _ := url.Parse("https://example.test/resource")
+	b, _ := url.Parse("https://EXAMPLE.test:443/next")
+	if !sameOrigin(a, b) {
+		t.Fatal("equivalent HTTPS origins should match")
+	}
+	c, _ := url.Parse("https://example.test:444/next")
+	if sameOrigin(a, c) {
+		t.Fatal("different ports must not be treated as the same origin")
 	}
 }
