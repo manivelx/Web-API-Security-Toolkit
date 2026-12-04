@@ -154,7 +154,7 @@ func validBearerToken(token string) bool {
 		return false
 	}
 	core := strings.TrimRight(token, "=")
-	if core == "" || strings.Contains(strings.TrimSuffix(token, core), "=") {
+	if core == "" {
 		return false
 	}
 	for _, r := range core {
