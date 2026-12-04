@@ -38,7 +38,7 @@ func analyzeEndpointSchemas(document map[string]any, operation map[string]any) [
 		visited:  make(map[string]bool),
 		findings: make(map[string]SchemaFinding),
 	}
-	if body, ok := objectValue(operation["requestBody"]); ok {
+	if body := resolveLocalObject(operation["requestBody"], document); body != nil {
 		content, _ := objectValue(body["content"])
 		for _, mediaType := range sortedKeys(content) {
 			media, _ := objectValue(content[mediaType])
@@ -47,7 +47,7 @@ func analyzeEndpointSchemas(document map[string]any, operation map[string]any) [
 	}
 	responses, _ := objectValue(operation["responses"])
 	for _, status := range sortedKeys(responses) {
-		response, _ := objectValue(responses[status])
+		response := resolveLocalObject(responses[status], document)
 		content, _ := objectValue(response["content"])
 		for _, mediaType := range sortedKeys(content) {
 			media, _ := objectValue(content[mediaType])
@@ -236,4 +236,30 @@ func newSchemaCandidate(endpoint Endpoint, checkID, title, description string) C
 		Severity: "low", Confidence: "low", Path: endpoint.Path, Method: endpoint.Method,
 		Title: title, Description: description, Mappings: mappings,
 	}
+}
+
+
+func resolveLocalObject(value any, document map[string]any) map[string]any {
+	current, ok := objectValue(value)
+	if !ok {
+		return nil
+	}
+	visited := make(map[string]bool)
+	walker := schemaWalker{document: document}
+	for depth := 0; depth < 16; depth++ {
+		ref := stringValue(current["$ref"])
+		if ref == "" {
+			return current
+		}
+		resolved, key, ok := walker.resolveLocalRef(ref)
+		if !ok || visited[key] {
+			return nil
+		}
+		visited[key] = true
+		current, ok = objectValue(resolved)
+		if !ok {
+			return nil
+		}
+	}
+	return nil
 }
