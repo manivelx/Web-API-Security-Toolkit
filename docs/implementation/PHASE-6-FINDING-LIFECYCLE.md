@@ -1,6 +1,6 @@
 # Phase 6 — Finding Lifecycle and Reports
 
-**Status:** Phase 6A model, Phase 6B append-only persistence, and Phase 6C CLI lifecycle commands implemented and CI-validated on Linux, Windows, and macOS; report generation remains in progress  
+**Status:** Phase 6A–6D implemented and CI-validated on Linux, Windows, and macOS  
 **Branch:** `development`
 
 ## Goal
@@ -50,11 +50,15 @@ The transition command does not assert that evidence is substantively sufficient
 
 ## 6D — Reports
 
-Planned outputs:
+Implemented in `internal/findings/report.go` and exposed through:
 
-- Markdown report for human review.
-- JSON report with stable finding IDs, status, confidence, remediation, and evidence references.
-- SARIF only after the core schema and lifecycle are stable.
+- `wasp findings report --format markdown [--out report.md]` creates a human-readable report.
+- `wasp findings report --format json [--out report.json]` emits schema-versioned JSON with stable IDs, status, severity, confidence, descriptions, target, remediation guidance, timestamps, and evidence references.
+- Reports are deterministically ordered, contain metadata only, and never include response bodies or credentials.
+- Output files use exclusive creation and owner-only permissions where supported; existing files are never overwritten.
+- Markdown text is normalized to one line and escaped so finding content cannot inject report headings or list items.
+- Candidate status is explicitly distinguished from validated findings. A report does not promote or validate a finding.
+- SARIF remains deferred until the core schema and lifecycle are stable.
 
 ## Acceptance criteria
 
