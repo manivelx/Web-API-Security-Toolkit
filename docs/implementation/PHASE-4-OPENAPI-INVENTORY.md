@@ -1,6 +1,6 @@
 # Phase 4 — OpenAPI Inventory
 
-**Status:** Initial offline OpenAPI 3.x inventory and security-declaration candidate checks implemented on `development`; cross-platform validation is pending.
+**Status:** Initial offline OpenAPI 3.x inventory and security-declaration candidate checks implemented and CI-validated on Linux, Windows, and macOS.
 
 ## Supported input
 
