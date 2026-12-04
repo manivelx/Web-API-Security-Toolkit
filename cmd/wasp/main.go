@@ -141,7 +141,6 @@ func run(args []string) error {
 	}
 }
 
-
 func runActive(args []string) error {
 	if len(args) == 0 || args[0] != "compare-object" {
 		return fmt.Errorf("expected: wasp active compare-object --scope <file> --url <url> --owner-token-env <name> --other-token-env <name> --confirm-authorized-lab")
