@@ -238,7 +238,6 @@ func newSchemaCandidate(endpoint Endpoint, checkID, title, description string) C
 	}
 }
 
-
 func resolveLocalObject(value any, document map[string]any) map[string]any {
 	current, ok := objectValue(value)
 	if !ok {
