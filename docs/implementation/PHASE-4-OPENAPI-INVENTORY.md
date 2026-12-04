@@ -29,7 +29,9 @@ The initial candidate rules flag:
 
 - Sensitive-looking operations with no effective security requirement.
 - Sensitive-looking operations that explicitly clear inherited security.
-- State-changing operations without an effective security requirement.\n- Sensitive-looking properties in request schemas (review writable-property authorization and mass-assignment controls).\n- Sensitive-looking properties in response schemas (review property-level authorization and response filtering).
+- State-changing operations without an effective security requirement.
+- Sensitive-looking properties in request schemas (review writable-property authorization and mass-assignment controls).
+- Sensitive-looking properties in response schemas (review property-level authorization and response filtering).
 
 Candidates are low-confidence review prompts, not confirmed authorization vulnerabilities. Qualified review references are attached for OWASP API2:2023 (Broken Authentication), OWASP API5:2023 (Broken Function Level Authorization), CWE-306 (Missing Authentication for Critical Functionality), and CWE-862 (Missing Authorization). CWE-862 is explicitly marked as allowed-with-review in MITRE's mapping guidance. Schema candidates include OWASP API3:2023 and context-specific CWE-915 (request properties) or CWE-200 (response properties), marked as related review references. These mappings are not proof of a weakness. These references identify relevant review areas; they do not establish that the API is vulnerable. A public login, registration, health, or other intentionally anonymous operation can be legitimate. Review the application design and runtime authorization before changing policy.
 
