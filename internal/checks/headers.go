@@ -256,7 +256,6 @@ func newFinding(checkID, title string, severity Severity, confidence, descriptio
 	}
 }
 
-
 // AnalyzeTLS evaluates TLS metadata captured during the already-authorized
 // HTTPS request. It performs no additional network activity.
 func AnalyzeTLS(metadata *tlsmeta.Metadata, evidenceRef string) []Finding {
