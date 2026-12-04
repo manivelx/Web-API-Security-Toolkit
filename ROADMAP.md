@@ -131,8 +131,8 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 
 ### 6C — CLI lifecycle and reports
 
-- [ ] List and show findings.
-- [ ] Add evidence-gated manual status transitions.
+- [x] List and show findings.
+- [x] Add evidence-gated manual status transitions.
 - [ ] Generate Markdown and JSON reports.
 - [ ] Optionally add SARIF output.
 - [ ] Import ZAP/Nuclei findings as unverified until independently validated.
