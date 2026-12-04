@@ -88,3 +88,26 @@ func TestCandidateRedactsTargetAndDescription(t *testing.T) {
 		if strings.Contains(encoded, secret) { t.Fatalf("sensitive value was not redacted: %s", secret) }
 	}
 }
+
+
+func TestValidateRejectsTamperedIdentityAndSensitiveMetadata(t *testing.T) {
+	candidate, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
+		"GET", "http://localhost:3000/api/items/17", evidenceOne, time.Now())
+	if err != nil { t.Fatal(err) }
+
+	shortKey := candidate
+	shortKey.DedupKey = "x"
+	if err := Validate(shortKey); !errors.Is(err, ErrInvalidFinding) {
+		t.Fatalf("short dedup key should be rejected without panic: %v", err)
+	}
+	secretTarget := candidate
+	secretTarget.Target = "http://localhost:3000/api/items/17?access_token=secret"
+	if err := Validate(secretTarget); !errors.Is(err, ErrInvalidFinding) {
+		t.Fatalf("unredacted target should be rejected: %v", err)
+	}
+	badDescription := candidate
+	badDescription.Description = "token=secret"
+	if err := Validate(badDescription); !errors.Is(err, ErrInvalidFinding) {
+		t.Fatalf("unredacted description should be rejected: %v", err)
+	}
+}
