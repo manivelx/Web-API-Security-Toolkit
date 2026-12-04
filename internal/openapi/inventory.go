@@ -251,9 +251,10 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 			}
 			schemaType, schemaRef := schemaSummary(parameter["schema"])
 			identity := location + "\x00" + name
+			required := boolValue(parameter["required"]) || location == "path"
 			byIdentity[identity] = Parameter{
-				Name: name, In: location, Required: boolValue(parameter["required"]),
-				SchemaType: schemaType, SchemaRef:  schemaRef,
+				Name: name, In: location, Required: required,
+				SchemaType: schemaType, SchemaRef: schemaRef,
 			}
 		}
 	}
