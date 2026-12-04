@@ -145,22 +145,33 @@ func Transition(finding Finding, next Status, evidenceRef string, at time.Time) 
 }
 
 func validate(f Finding) error {
-	if f.ID == "" || f.DedupKey == "" || f.CheckID == "" || f.Title == "" ||
+	if f.ID == "" || len(f.DedupKey) != 64 || f.CheckID == "" || f.Title == "" ||
 		!validSeverity(f.Severity) || !validConfidence(f.Confidence) ||
 		f.Target == "" || (f.Method != http.MethodGet && f.Method != http.MethodHead) ||
 		(f.Status != StatusCandidate && f.Status != StatusValidated && f.Status != StatusFalsePositive) ||
 		len(f.EvidenceRefs) == 0 {
 		return ErrInvalidFinding
 	}
+	if evidence.RedactURL(f.Target) != f.Target || evidence.RedactText(f.Description) != f.Description {
+		return ErrInvalidFinding
+	}
 	if _, err := time.Parse(time.RFC3339Nano, f.FirstSeen); err != nil { return ErrInvalidFinding }
 	if _, err := time.Parse(time.RFC3339Nano, f.LastSeen); err != nil { return ErrInvalidFinding }
-	for _, ref := range f.EvidenceRefs { if !validEvidenceRef(ref) { return ErrInvalidFinding } }
+	seenRefs := make(map[string]struct{}, len(f.EvidenceRefs))
+	for _, ref := range f.EvidenceRefs {
+		if !validEvidenceRef(ref) || ref != strings.ToLower(ref) {
+			return ErrInvalidFinding
+		}
+		if _, exists := seenRefs[ref]; exists { return ErrInvalidFinding }
+		seenRefs[ref] = struct{}{}
+	}
 	if f.DedupKey != makeDedupKey(f.CheckID, f.Method, f.Target) || f.ID != "WASP-"+f.DedupKey[:16] { return ErrInvalidFinding }
 	if f.Status == StatusCandidate && f.Validation != nil { return ErrInvalidFinding }
 	if f.Status != StatusCandidate {
 		if f.Validation == nil || f.Validation.Status != f.Status || !validEvidenceRef(f.Validation.EvidenceRef) {
 			return ErrInvalidFinding
 		}
+		if _, exists := seenRefs[f.Validation.EvidenceRef]; !exists { return ErrInvalidFinding }
 		if _, err := time.Parse(time.RFC3339Nano, f.Validation.RecordedAt); err != nil { return ErrInvalidFinding }
 	}
 	return nil
