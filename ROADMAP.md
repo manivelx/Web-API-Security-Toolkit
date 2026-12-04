@@ -114,12 +114,29 @@ Design: [docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md](docs/implementation/P
 
 ## Phase 6 — Finding lifecycle and reports
 
-- [ ] Stable finding deduplication keys.
-- [ ] Candidate / validated / false-positive states.
-- [ ] Re-run minimal reproduction through the same policy-enforcing client.
+Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/PHASE-6-FINDING-LIFECYCLE.md)
+
+### 6A — Finding identity and lifecycle model
+
+- [x] Stable deduplication keys based on check, method, and redacted target.
+- [x] Candidate / validated / false-positive states.
+- [x] Merge repeat observations without downgrading manual status.
+- [x] Require independent evidence references for manual transitions.
+- [x] Redact target and description metadata before creating findings.
+
+### 6B — Persistence
+
+- [ ] Add owner-only finding storage with read/write validation.
+- [ ] Preserve status and evidence history across repeated observations.
+
+### 6C — CLI lifecycle and reports
+
+- [ ] List and show findings.
+- [ ] Add evidence-gated manual status transitions.
 - [ ] Generate Markdown and JSON reports.
 - [ ] Optionally add SARIF output.
 - [ ] Import ZAP/Nuclei findings as unverified until independently validated.
+- [ ] Re-run minimal reproduction through the same policy-enforcing client.
 
 ## Phase 7 — Lab integration and release
 
