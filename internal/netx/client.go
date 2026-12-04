@@ -228,6 +228,11 @@ func (c *Client) do(ctx context.Context, method, rawURL, bearer string) (*Respon
 
 		if isRedirect(resp.StatusCode) {
 			location := resp.Header.Get("Location")
+			if bearer != "" {
+				_ = resp.Body.Close()
+				requestCancel()
+				return &Response{StatusCode: resp.StatusCode, Header: resp.Header.Clone(), FinalURL: redactURL(decision.URL), Redirects: redactedURLs(redirects), TLS: tlsmeta.FromConnectionState(resp.TLS)}, nil
+			}
 			_ = resp.Body.Close()
 			requestCancel()
 			if location == "" {
