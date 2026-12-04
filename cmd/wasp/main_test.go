@@ -12,6 +12,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/findings"
@@ -353,7 +354,6 @@ func TestResolvedCommitPrefersExplicitAndUsesBuildRevisionFallback(t *testing.T)
 	}
 }
 
-
 func TestFindingsTransitionRequiresStoredEvidenceAndManualConfirmation(t *testing.T) {
 	findingDir := filepath.Join(t.TempDir(), "findings")
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
@@ -384,11 +384,11 @@ func TestFindingsTransitionRejectsUnknownEvidenceReference(t *testing.T) {
 	findingDir := filepath.Join(t.TempDir(), "findings")
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
 	candidate, err := findings.NewCandidate("api.authz.object_access", "Potential object access", "medium", "low",
-		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", evidenceOne, time.Now())
+		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", strings.Repeat("a", 64), time.Now())
 	if err != nil { t.Fatal(err) }
 	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil { t.Fatal(err) }
 	if err := run([]string{"findings", "transition", "--dir", findingDir, "--evidence-dir", evidenceDir,
-		"--id", candidate.ID, "--status", "validated", "--evidence-ref", evidenceTwo, "--confirm-manual-review"}); err == nil {
+		"--id", candidate.ID, "--status", "validated", "--evidence-ref", strings.Repeat("b", 64), "--confirm-manual-review"}); err == nil {
 		t.Fatal("transition should reject evidence references absent from the evidence store")
 	}
 }
