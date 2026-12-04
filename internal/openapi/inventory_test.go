@@ -432,3 +432,88 @@ paths:
 		}
 	}
 }
+
+
+func TestParseResolvesLocalComponentParameterRequestBodyAndResponseRefs(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Component references
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ItemID:
+      name: itemId
+      in: path
+      required: true
+      schema:
+        type: string
+  requestBodies:
+    Update:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UpdateInput'
+  responses:
+    Item:
+      description: Item response
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ItemOutput'
+  schemas:
+    UpdateInput:
+      type: object
+      properties:
+        accessToken:
+          type: string
+    ItemOutput:
+      type: object
+      properties:
+        privateKey:
+          type: string
+paths:
+  /items/{itemId}:
+    parameters:
+      - $ref: '#/components/parameters/ItemID'
+    patch:
+      requestBody:
+        $ref: '#/components/requestBodies/Update'
+      responses:
+        "200":
+          $ref: '#/components/responses/Item'
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := findEndpoint(t, inventory, "/items/{itemId}", "PATCH")
+	if len(endpoint.Parameters) != 1 || endpoint.Parameters[0].Name != "itemId" || !endpoint.Parameters[0].Required {
+		t.Fatalf("local parameter reference was not resolved: %#v", endpoint.Parameters)
+	}
+	if endpoint.RequestBody == nil || !endpoint.RequestBody.Required || len(endpoint.RequestBody.Content) != 1 {
+		t.Fatalf("local requestBody reference was not resolved: %#v", endpoint.RequestBody)
+	}
+	if len(endpoint.SchemaFindings) != 2 {
+		t.Fatalf("request/response schemas behind component references were not analyzed: %#v", endpoint.SchemaFindings)
+	}
+	if !hasCandidate(inventory.Findings, "api.schema.sensitive_request_property") ||
+		!hasCandidate(inventory.Findings, "api.schema.sensitive_response_property") {
+		t.Fatalf("expected schema candidates through component references: %#v", inventory.Findings)
+	}
+}
+
+func TestResolveLocalObjectRejectsReferenceCycles(t *testing.T) {
+	document := map[string]any{"components": map[string]any{"parameters": map[string]any{
+		"A": map[string]any{"$ref": "#/components/parameters/B"},
+		"B": map[string]any{"$ref": "#/components/parameters/A"},
+	}}}
+	if resolveLocalObject(map[string]any{"$ref": "#/components/parameters/A"}, document) != nil {
+		t.Fatal("cyclic component reference unexpectedly resolved")
+	}
+}
