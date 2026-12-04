@@ -81,7 +81,7 @@ Evidence design: [docs/implementation/PHASE-2-EVIDENCE.md](docs/implementation/P
 - [x] Capture negotiated TLS version, cipher suite, ALPN, session-resumption state, and privacy-conscious peer-certificate metadata in evidence.
 - [x] Add evidence-linked passive checks for deprecated protocols, certificate verification metadata, validity windows, and certificates expiring within 30 days.
 - [x] Findings include stable evidence-linked IDs, severity, confidence, and remediation guidance.
-- [ ] Complete latest expanded-check validation on Linux, Windows, and macOS CI (Linux race tests and desktop cross-compilation pass; macOS job queued).
+- [ ] Complete full validation of the TLS additions on Linux, Windows, and macOS CI, including Linux race tests and supported desktop cross-compilation.
 
 Design: [docs/implementation/PHASE-3-PASSIVE-CHECKS.md](docs/implementation/PHASE-3-PASSIVE-CHECKS.md)
 
