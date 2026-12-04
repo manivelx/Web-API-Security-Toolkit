@@ -552,6 +552,5 @@ The active compare-object command requires active-enabled scope, explicit lab ac
 two distinct Bearer-token environment variables, and one operator-supplied object URL.
 It performs at most two sequential GET requests through the scope-enforcing client; it never
 persists credentials, response bodies, or body fingerprints.
-Finding candidates are stored as redacted, append-only snapshots. Use findings list/show to inspect them;\nUse findings report to export metadata-only Markdown or JSON reports.
-manual status transitions require a separate evidence reference and explicit confirmation.`)
+Finding candidates are stored as redacted, append-only snapshots. Use findings list/show to inspect them and findings report to export metadata-only Markdown or JSON reports. Manual status transitions require a separate evidence reference and explicit confirmation.`)
 }
