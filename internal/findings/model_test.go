@@ -26,7 +26,9 @@ func TestCandidateDeduplicationIsStableAcrossEvidenceAndTime(t *testing.T) {
 	if first.ID != second.ID || first.DedupKey != second.DedupKey {
 		t.Fatal("evidence IDs and timestamps must not affect deduplication")
 	}
-	if err := Validate(first); err != nil { t.Fatalf("candidate did not validate: %v", err) }
+	if err := Validate(first); err != nil {
+		t.Fatalf("candidate did not validate: %v", err)
+	}
 }
 
 func TestCandidateDeduplicationUsesCheckMethodAndTarget(t *testing.T) {
@@ -114,7 +116,6 @@ func TestCandidateRedactsTargetAndDescription(t *testing.T) {
 		}
 	}
 }
-
 
 func TestValidateRejectsTamperedIdentityAndSensitiveMetadata(t *testing.T) {
 	candidate, err := NewCandidate("api.authz.object_access", "Title", "medium", "low", "Description",
