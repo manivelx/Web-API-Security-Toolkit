@@ -41,16 +41,16 @@ type SecurityScheme struct {
 }
 
 type Endpoint struct {
-	Path             string       `json:"path"`
-	Method           string       `json:"method"`
-	OperationID      string       `json:"operation_id,omitempty"`
-	Tags             []string     `json:"tags,omitempty"`
-	Parameters       []Parameter  `json:"parameters,omitempty"`
-	RequestBody      *RequestBody `json:"request_body,omitempty"`
-	ResponseCodes    []string     `json:"response_codes,omitempty"`
-	SecurityDeclared bool         `json:"security_declared"`
-	AuthRequired     bool         `json:"auth_required"`
-	SecuritySchemes  []string     `json:"security_schemes,omitempty"`
+	Path             string          `json:"path"`
+	Method           string          `json:"method"`
+	OperationID      string          `json:"operation_id,omitempty"`
+	Tags             []string        `json:"tags,omitempty"`
+	Parameters       []Parameter     `json:"parameters,omitempty"`
+	RequestBody      *RequestBody    `json:"request_body,omitempty"`
+	ResponseCodes    []string        `json:"response_codes,omitempty"`
+	SecurityDeclared bool            `json:"security_declared"`
+	AuthRequired     bool            `json:"auth_required"`
+	SecuritySchemes  []string        `json:"security_schemes,omitempty"`
 	SchemaFindings   []SchemaFinding `json:"schema_findings,omitempty"`
 }
 
