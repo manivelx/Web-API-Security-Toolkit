@@ -1,6 +1,6 @@
 # Phase 4 — OpenAPI Inventory
 
-**Status:** Initial offline OpenAPI 3.x inventory, security-declaration candidates, and OWASP/CWE mappings implemented on `development`; cross-platform validation of the mapping update is pending.
+**Status:** Initial offline OpenAPI 3.x inventory, security-declaration candidates, and qualified OWASP/CWE mappings implemented and CI-validated on Linux, Windows, and macOS.
 
 ## Supported input
 
