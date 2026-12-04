@@ -8,12 +8,16 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 type Severity string
 
 const (
 	SeverityInfo   Severity = "info"
+	SeverityHigh   Severity = "high"
 	SeverityLow    Severity = "low"
 	SeverityMedium Severity = "medium"
 )
@@ -250,4 +254,56 @@ func newFinding(checkID, title string, severity Severity, confidence, descriptio
 		Description: description,
 		EvidenceRef: evidenceRef,
 	}
+}
+
+
+// AnalyzeTLS evaluates TLS metadata captured during the already-authorized
+// HTTPS request. It performs no additional network activity.
+func AnalyzeTLS(metadata *tlsmeta.Metadata, evidenceRef string) []Finding {
+	if metadata == nil || strings.TrimSpace(evidenceRef) == "" {
+		return nil
+	}
+	var findings []Finding
+	add := func(checkID, title string, severity Severity, confidence, description string) {
+		findings = append(findings, newFinding(checkID, title, severity, confidence, description, evidenceRef))
+	}
+
+	switch metadata.Version {
+	case "SSL 3.0":
+		add("tls.protocol.obsolete", "Obsolete SSL protocol negotiated", SeverityHigh, "high",
+			"The connection negotiated SSL 3.0; disable obsolete SSL protocols and require modern TLS.")
+	case "TLS 1.0", "TLS 1.1":
+		add("tls.protocol.deprecated", "Deprecated TLS protocol negotiated", SeverityMedium, "high",
+			"The connection negotiated a deprecated TLS version; require TLS 1.2 or newer.")
+	}
+
+	certificate := metadata.PeerCertificate
+	if certificate == nil {
+		return findings
+	}
+	if !certificate.Verified {
+		add("tls.certificate.unverified", "Peer certificate verification was not recorded", SeverityMedium, "medium",
+			"The TLS connection metadata does not show a verified certificate chain; confirm certificate verification remains enabled.")
+	}
+
+	now := time.Now().UTC()
+	notBefore, beforeErr := time.Parse(time.RFC3339Nano, certificate.NotBefore)
+	notAfter, afterErr := time.Parse(time.RFC3339Nano, certificate.NotAfter)
+	if beforeErr != nil || afterErr != nil {
+		add("tls.certificate.validity_unavailable", "Certificate validity metadata is unavailable", SeverityLow, "medium",
+			"Review the peer certificate validity period using the original endpoint configuration.")
+		return findings
+	}
+	if notBefore.After(now) {
+		add("tls.certificate.not_yet_valid", "Peer certificate is not yet valid", SeverityHigh, "high",
+			"The peer certificate validity period starts in the future; verify the certificate and system clock.")
+	}
+	if notAfter.Before(now) {
+		add("tls.certificate.expired", "Peer certificate has expired", SeverityHigh, "high",
+			"The peer certificate validity period has ended; renew and deploy a currently valid certificate.")
+	} else if time.Until(notAfter) <= 30*24*time.Hour {
+		add("tls.certificate.expiring_soon", "Peer certificate expires within 30 days", SeverityLow, "high",
+			"Renew the peer certificate before its recorded expiration date.")
+	}
+	return findings
 }
