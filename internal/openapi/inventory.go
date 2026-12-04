@@ -170,7 +170,7 @@ func Parse(data []byte) (*Inventory, error) {
 				return nil, fmt.Errorf("%w: operation count exceeds %d", ErrInvalidSpec, MaxOperations)
 			}
 
-			parameters, err := parseParameters(pathParameters, operation["parameters"])
+			parameters, err := parseParameters(document, pathParameters, operation["parameters"])
 			if err != nil {
 				return nil, err
 			}
@@ -193,7 +193,7 @@ func Parse(data []byte) (*Inventory, error) {
 				OperationID:      safeText(stringValue(operation["operationId"]), 200),
 				Tags:             stringList(operation["tags"], 50, 100),
 				Parameters:       parameters,
-				RequestBody:      parseRequestBody(operation["requestBody"]),
+				RequestBody:      parseRequestBody(operation["requestBody"], document),
 				ResponseCodes:    sortedKeys(object(operation["responses"])),
 				SecurityDeclared: securityDeclared,
 				AuthRequired:     authRequired,
@@ -236,7 +236,7 @@ func parseSecuritySchemes(document map[string]any) []SecurityScheme {
 	return out
 }
 
-func parseParameters(groups ...any) ([]Parameter, error) {
+func parseParameters(document map[string]any, groups ...any) ([]Parameter, error) {
 	byIdentity := make(map[string]Parameter)
 	for _, group := range groups {
 		if group == nil {
@@ -247,13 +247,8 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 			return nil, fmt.Errorf("%w: parameters must be an array", ErrInvalidSpec)
 		}
 		for _, value := range values {
-			parameter, ok := objectValue(value)
-			if !ok {
-				return nil, fmt.Errorf("%w: parameter must be an object", ErrInvalidSpec)
-			}
-			// References are inventoried as unresolved metadata only; they are
-			// never fetched or recursively expanded.
-			if stringValue(parameter["$ref"]) != "" {
+			parameter := resolveLocalObject(value, document)
+			if parameter == nil {
 				continue
 			}
 			name := safeText(stringValue(parameter["name"]), 128)
@@ -283,9 +278,9 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 	return out, nil
 }
 
-func parseRequestBody(value any) *RequestBody {
-	body, ok := objectValue(value)
-	if !ok {
+func parseRequestBody(value any, document map[string]any) *RequestBody {
+	body := resolveLocalObject(value, document)
+	if body == nil {
 		return nil
 	}
 	content, ok := objectValue(body["content"])
