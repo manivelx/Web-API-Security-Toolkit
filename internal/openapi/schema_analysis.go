@@ -97,7 +97,14 @@ func (w *schemaWalker) walk(value any, location, mediaType, status, prefix strin
 		if prefix != "" {
 			propertyPath = prefix + "." + name
 		}
-		if isSensitiveProperty(name) {
+		shouldFlag := isSensitiveProperty(name)
+		if location == "request" && boolValue(property["readOnly"]) {
+			shouldFlag = false
+		}
+		if location == "response" && boolValue(property["writeOnly"]) {
+			shouldFlag = false
+		}
+		if shouldFlag {
 			signal := "sensitive_request_property"
 			if location == "response" {
 				signal = "sensitive_response_property"
