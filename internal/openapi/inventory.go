@@ -72,15 +72,22 @@ type MediaSchema struct {
 	SchemaRef  string `json:"schema_ref,omitempty"`
 }
 
+type Mapping struct {
+	Framework string `json:"framework"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+}
+
 type Candidate struct {
-	ID          string `json:"id"`
-	CheckID     string `json:"check_id"`
-	Severity    string `json:"severity"`
-	Confidence  string `json:"confidence"`
-	Path        string `json:"path"`
-	Method      string `json:"method"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
+	ID          string    `json:"id"`
+	CheckID     string    `json:"check_id"`
+	Severity    string    `json:"severity"`
+	Confidence  string    `json:"confidence"`
+	Path        string    `json:"path"`
+	Method      string    `json:"method"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Mappings    []Mapping `json:"mappings,omitempty"`
 }
 
 var operationMethods = []string{"get", "put", "post", "delete", "options", "head", "patch", "trace"}
@@ -401,7 +408,28 @@ func candidatesFor(endpoint Endpoint) []Candidate {
 		Method:      endpoint.Method,
 		Title:       title,
 		Description: description,
+		Mappings:    authorizationMappings(),
 	}}
+}
+
+func authorizationMappings() []Mapping {
+	return []Mapping{
+		{
+			Framework: "OWASP API Security Top 10 (2023)",
+			ID:        "API5:2023",
+			Name:      "Broken Function Level Authorization",
+		},
+		{
+			Framework: "CWE",
+			ID:        "CWE-862",
+			Name:      "Missing Authorization",
+		},
+		{
+			Framework: "CWE",
+			ID:        "CWE-285",
+			Name:      "Improper Authorization",
+		},
+	}
 }
 
 func isMutatingMethod(method string) bool {
