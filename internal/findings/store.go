@@ -150,8 +150,7 @@ func (s Store) List() ([]Finding, error) {
 	return findings, nil
 }
 
-
- // Observe merges a fresh automated candidate into the current snapshot. It
+// Observe merges a fresh automated candidate into the current snapshot. It
  // preserves any manually assigned terminal status and never validates a
  // finding based on automated observations.
 func (s Store) Observe(candidate Finding) (Finding, error) {
