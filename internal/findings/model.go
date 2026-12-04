@@ -15,13 +15,13 @@ import (
 type Status string
 
 const (
-	StatusCandidate    Status = "candidate"
-	StatusValidated    Status = "validated"
+	StatusCandidate     Status = "candidate"
+	StatusValidated     Status = "validated"
 	StatusFalsePositive Status = "false_positive"
 )
 
 var (
-	ErrInvalidFinding = errors.New("invalid finding")
+	ErrInvalidFinding    = errors.New("invalid finding")
 	ErrInvalidTransition = errors.New("invalid finding status transition")
 )
 
@@ -32,19 +32,19 @@ type Validation struct {
 }
 
 type Finding struct {
-	ID           string   `json:"id"`
-	DedupKey     string   `json:"dedup_key"`
-	CheckID      string   `json:"check_id"`
-	Title        string   `json:"title"`
-	Severity     string   `json:"severity"`
-	Confidence   string   `json:"confidence"`
-	Description  string   `json:"description"`
-	Target       string   `json:"target"`
-	Method       string   `json:"method"`
-	Status       Status   `json:"status"`
-	EvidenceRefs []string `json:"evidence_refs"`
-	FirstSeen    string   `json:"first_seen"`
-	LastSeen     string   `json:"last_seen"`
+	ID           string      `json:"id"`
+	DedupKey     string      `json:"dedup_key"`
+	CheckID      string      `json:"check_id"`
+	Title        string      `json:"title"`
+	Severity     string      `json:"severity"`
+	Confidence   string      `json:"confidence"`
+	Description  string      `json:"description"`
+	Target       string      `json:"target"`
+	Method       string      `json:"method"`
+	Status       Status      `json:"status"`
+	EvidenceRefs []string    `json:"evidence_refs"`
+	FirstSeen    string      `json:"first_seen"`
+	LastSeen     string      `json:"last_seen"`
 	Validation   *Validation `json:"validation,omitempty"`
 }
 
@@ -72,19 +72,19 @@ func NewCandidate(checkID, title, severity, confidence, description, method, tar
 	}
 	key := makeDedupKey(checkID, method, safeTarget)
 	return Finding{
-		ID: "WASP-" + key[:16],
-		DedupKey: key,
-		CheckID: checkID,
-		Title: title,
-		Severity: severity,
-		Confidence: confidence,
-		Description: evidence.RedactText(description),
-		Target: safeTarget,
-		Method: method,
-		Status: StatusCandidate,
+		ID:           "WASP-" + key[:16],
+		DedupKey:     key,
+		CheckID:      checkID,
+		Title:        title,
+		Severity:     severity,
+		Confidence:   confidence,
+		Description:  evidence.RedactText(description),
+		Target:       safeTarget,
+		Method:       method,
+		Status:       StatusCandidate,
 		EvidenceRefs: []string{strings.ToLower(evidenceRef)},
-		FirstSeen: seenAt.Format(time.RFC3339Nano),
-		LastSeen: seenAt.Format(time.RFC3339Nano),
+		FirstSeen:    seenAt.Format(time.RFC3339Nano),
+		LastSeen:     seenAt.Format(time.RFC3339Nano),
 	}, nil
 }
 
@@ -142,9 +142,9 @@ func Transition(finding Finding, next Status, evidenceRef string, at time.Time) 
 		updated.EvidenceRefs = append(updated.EvidenceRefs, evidenceRef)
 	}
 	updated.Validation = &Validation{
-		Status: next,
+		Status:      next,
 		EvidenceRef: evidenceRef,
-		RecordedAt: at.Format(time.RFC3339Nano),
+		RecordedAt:  at.Format(time.RFC3339Nano),
 	}
 	return updated, nil
 }
