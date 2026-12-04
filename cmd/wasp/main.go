@@ -247,13 +247,14 @@ func runActive(args []string) error {
 	}
 	fmt.Printf("Owner identity: HTTP %d (%d response bytes)\n", comparison.Owner.StatusCode, comparison.Owner.BodySize)
 	fmt.Printf("Owner evidence: %s\n", ownerRef)
-	if comparison.Other.Header != nil {
+	var otherRef string
+	if comparison.Other.StatusCode > 0 {
 		otherRecord, err := evidence.NewRecordWithTLS("GET", *targetURL, comparison.Other.StatusCode,
 			comparison.Other.Header, comparison.Other.BodySize, comparison.Other.TLS, time.Now())
 		if err != nil {
 			return fmt.Errorf("prepare other-identity evidence: %w", err)
 		}
-		otherRef, err := store.Write(otherRecord)
+		otherRef, err = store.Write(otherRecord)
 		if err != nil {
 			return fmt.Errorf("save other-identity evidence: %w", err)
 		}
