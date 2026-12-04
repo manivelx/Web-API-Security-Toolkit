@@ -1,6 +1,6 @@
 # Local OWASP Juice Shop — BOLA Demonstration Plan
 
-**Status:** Reproduction procedure researched; not yet executed against the operator's local instance  
+**Status:** Reproduction procedure and secure local runner implemented; not yet executed against the operator's local instance  
 **Target:** Operator-owned Juice Shop at `http://localhost:3000` only  
 **Toolkit scope:** `configs/active-lab.example.yaml`
 
@@ -40,36 +40,18 @@ The owner request must first establish a successful non-empty baseline. The seco
 
 ## Run procedure
 
-In Bash, read the tokens without echoing them or putting their values in shell history:
+A consolidated Bash runner is provided at `scripts/labs/run-juice-shop-bola-check.sh`. From the repository root:
 
 ```bash
-read -rsp "Account A Bearer token: " WASP_OWNER_TOKEN
-printf '\\n'
-export WASP_OWNER_TOKEN
-
-read -rsp "Account B Bearer token: " WASP_OTHER_TOKEN
-printf '\\n'
-export WASP_OTHER_TOKEN
+chmod +x scripts/labs/run-juice-shop-bola-check.sh
+./scripts/labs/run-juice-shop-bola-check.sh
 ```
 
-Then run the exact object comparison, replacing only the basket ID with the ID observed for Account A:
+The script validates the active scope offline, asks for Account A's observed basket ID, then securely prompts for the two raw Bearer token values without echoing them. Do not include the `Bearer ` prefix. It fixes the target host and route to `localhost:3000/rest/basket/<id>`, passes credentials only through environment variables, and clears those variables after the comparison.
 
-```bash
-go run ./cmd/wasp active compare-object \
-  --scope configs/active-lab.example.yaml \
-  --url http://localhost:3000/rest/basket/ACCOUNT_A_BASKET_ID \
-  --owner-token-env WASP_OWNER_TOKEN \
-  --other-token-env WASP_OTHER_TOKEN \
-  --confirm-authorized-lab
-```
+The script invokes the existing two-request, GET-only WASP command and writes Markdown and JSON reports under `~/Downloads`. Evidence metadata and finding snapshots remain under the repository's `.wasp` directory. The reports do not include response bodies or credentials. The script does not enumerate IDs or make state-changing requests.
 
-After the command exits, clear the shell variables:
-
-```bash
-unset WASP_OWNER_TOKEN WASP_OTHER_TOKEN
-```
-
-The CLI removes the variables from its own process after reading them; the explicit `unset` clears the exported values from the interactive shell.
+If you use a non-default scope path, set `WASP_SCOPE_FILE` before launching the script. Do not change the scope to include any non-local target.
 
 ## Expected outcomes
 
