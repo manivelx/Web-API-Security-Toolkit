@@ -31,7 +31,7 @@ The initial candidate rules flag:
 - Sensitive-looking operations that explicitly clear inherited security.
 - State-changing operations without an effective security requirement.
 
-Candidates are low-confidence review prompts, not confirmed authorization vulnerabilities. Related references are attached for OWASP API5:2023 (Broken Function Level Authorization), CWE-862 (Missing Authorization), and CWE-285 (Improper Authorization). These mappings identify relevant review areas; they do not establish that the API is vulnerable. A public login, registration, health, or other intentionally anonymous operation can be legitimate. Review the application design and runtime authorization before changing policy.
+Candidates are low-confidence review prompts, not confirmed authorization vulnerabilities. Qualified review references are attached for OWASP API2:2023 (Broken Authentication), OWASP API5:2023 (Broken Function Level Authorization), CWE-306 (Missing Authentication for Critical Functionality), and CWE-862 (Missing Authorization). CWE-862 is explicitly marked as allowed-with-review in MITRE's mapping guidance. These references identify relevant review areas; they do not establish that the API is vulnerable. A public login, registration, health, or other intentionally anonymous operation can be legitimate. Review the application design and runtime authorization before changing policy.
 
 ## CLI
 
