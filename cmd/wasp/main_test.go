@@ -232,7 +232,9 @@ mode:
 		t.Fatalf("expected two metadata evidence records, got %d", len(entries))
 	}
 	storedFindings, err := (findings.Store{Directory: findingsDir}).List()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(storedFindings) != 1 || storedFindings[0].Status != findings.StatusCandidate || len(storedFindings[0].EvidenceRefs) != 2 {
 		t.Fatalf("active comparison should persist one candidate linked to both evidence records: %#v", storedFindings)
 	}
@@ -358,13 +360,21 @@ func TestFindingsTransitionRequiresStoredEvidenceAndManualConfirmation(t *testin
 	findingDir := filepath.Join(t.TempDir(), "findings")
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
 	record, err := evidence.NewRecord("GET", "http://localhost:3000/api/item/9", 200, http.Header{}, 10, time.Now())
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	ref, err := (evidence.Store{Directory: evidenceDir}).Write(record)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	candidate, err := findings.NewCandidate("api.authz.object_access", "Potential object access", "medium", "low",
 		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", ref, time.Now())
-	if err != nil { t.Fatal(err) }
-	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil {
+		t.Fatal(err)
+	}
 
 	base := []string{"findings", "transition", "--dir", findingDir, "--evidence-dir", evidenceDir,
 		"--id", candidate.ID, "--status", "validated", "--evidence-ref", ref}
@@ -372,9 +382,13 @@ func TestFindingsTransitionRequiresStoredEvidenceAndManualConfirmation(t *testin
 		t.Fatalf("manual confirmation should be required, got %v", err)
 	}
 	args := append(append([]string{}, base...), "--confirm-manual-review")
-	if err := run(args); err != nil { t.Fatal(err) }
+	if err := run(args); err != nil {
+		t.Fatal(err)
+	}
 	stored, err := (findings.Store{Directory: findingDir}).Read(candidate.ID)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if stored.Status != findings.StatusValidated || stored.Validation == nil || stored.Validation.EvidenceRef != ref {
 		t.Fatalf("finding transition was not persisted: %#v", stored)
 	}
@@ -385,8 +399,12 @@ func TestFindingsTransitionRejectsUnknownEvidenceReference(t *testing.T) {
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
 	candidate, err := findings.NewCandidate("api.authz.object_access", "Potential object access", "medium", "low",
 		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", strings.Repeat("a", 64), time.Now())
-	if err != nil { t.Fatal(err) }
-	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil {
+		t.Fatal(err)
+	}
 	if err := run([]string{"findings", "transition", "--dir", findingDir, "--evidence-dir", evidenceDir,
 		"--id", candidate.ID, "--status", "validated", "--evidence-ref", strings.Repeat("b", 64), "--confirm-manual-review"}); err == nil {
 		t.Fatal("transition should reject evidence references absent from the evidence store")
