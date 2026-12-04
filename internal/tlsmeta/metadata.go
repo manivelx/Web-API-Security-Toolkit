@@ -66,7 +66,7 @@ func FromConnectionState(state *tls.ConnectionState) *Metadata {
 		IPAddressCount:     len(leaf.IPAddresses),
 		IsCA:               leaf.IsCA,
 		SignatureAlgorithm: leaf.SignatureAlgorithm.String(),
-		Verified:            len(state.VerifiedChains) > 0,
+		Verified:           len(state.VerifiedChains) > 0,
 	}
 	return metadata
 }
