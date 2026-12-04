@@ -30,7 +30,7 @@ Proposed CLI shape:
 
 ```text
 wasp active compare-object \
-  --scope ./configs/lab-scope.yaml \
+  --scope ./configs/active-lab.example.yaml \
   --url http://localhost:3000/api/resource/EXPLICIT_OBJECT_ID \
   --owner-token-env WASP_OWNER_TOKEN \
   --other-token-env WASP_OTHER_TOKEN \
@@ -53,7 +53,7 @@ Credential-bearing requests do not follow redirects. The policy client returns t
 - Do not persist body hashes. A short-lived in-memory digest may be used only for the paired comparison and must be discarded after the command.
 - Persist only redacted response metadata through the existing evidence constructor and store.
 - Record the request method, redacted URL, status, response byte count, and evidence reference. Never record which environment variable contained a credential.
-- If the response exceeds the configured cap, either request fails, the identities are identical, a credential is missing, or a redirect occurs, the comparison is inconclusive and must not produce a validated finding.
+- If the owner baseline fails, the command stops without a candidate. If the second request fails, a response exceeds the configured cap, credentials are identical/missing, or a redirect occurs, the comparison is inconclusive and must not produce a candidate or validated finding.
 
 ## 5. Interpretation rules
 
@@ -74,7 +74,7 @@ The comparison must not infer that different status codes alone prove authorizat
 
 ## 6. Safety and correctness invariants
 
-- Exact scope enforcement remains authoritative for every request and redirect.
+- Exact scope enforcement remains authoritative for both requests; credential-bearing redirects are returned but never followed.
 - The active command must refuse when `mode.active` is false.
 - The active command must refuse when the acknowledgement flag is absent.
 - GET only is supported in this slice.
