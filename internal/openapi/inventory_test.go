@@ -252,3 +252,124 @@ func TestRepositoryOpenAPIExampleParses(t *testing.T) {
 		t.Fatalf("unexpected example candidates: %#v", inventory.Findings)
 	}
 }
+
+
+// TestSchemaAnalysisResolvesBoundedLocalReferencesAndFlagsSensitiveProperties checks
+// metadata-only request and response candidates through local JSON Pointer references.
+func TestSchemaAnalysisResolvesBoundedLocalReferencesAndFlagsSensitiveProperties(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Schema review
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        profile:
+          $ref: '#/components/schemas/Profile'
+    Profile:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: NEVER_STORE_THIS_EXAMPLE
+        nested:
+          $ref: '#/components/schemas/Nested'
+    Nested:
+      type: object
+      properties:
+        password:
+          type: string
+    Result:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+paths:
+  /profile:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Envelope'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := findEndpoint(t, inventory, "/profile", "POST")
+	if len(endpoint.SchemaFindings) != 3 {
+		t.Fatalf("expected nested request and response sensitive fields, got %#v", endpoint.SchemaFindings)
+	}
+	if !hasCandidate(inventory.Findings, "api.schema.sensitive_request_property") ||
+		!hasCandidate(inventory.Findings, "api.schema.sensitive_response_property") {
+		t.Fatalf("expected request and response schema candidates, got %#v", inventory.Findings)
+	}
+	encoded := fmt.Sprintf("%#v", inventory)
+	if strings.Contains(encoded, "NEVER_STORE_THIS_EXAMPLE") {
+		t.Fatal("schema example leaked into inventory")
+	}
+}
+
+func TestSchemaAnalysisBoundsRecursiveReferencesAndIgnoresRemoteReferences(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Recursive schemas
+paths:
+  /recursive:
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+components:
+  schemas:
+    Node:
+      type: object
+      properties:
+        password:
+          type: string
+        child:
+          $ref: '#/components/schemas/Node'
+        remote:
+          $ref: https://example.invalid/schema.json
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := findEndpoint(t, inventory, "/recursive", "GET")
+	if len(endpoint.SchemaFindings) != 1 || endpoint.SchemaFindings[0].PropertyPath != "password" {
+		t.Fatalf("recursive schema was not safely bounded or remote ref was followed: %#v", endpoint.SchemaFindings)
+	}
+}
+
+func TestResolveLocalRefRejectsExternalAndInvalidPointers(t *testing.T) {
+	w := &schemaWalker{document: map[string]any{"components": map[string]any{"schemas": map[string]any{"A/B": map[string]any{"type": "string"}}}}}
+	if _, _, ok := w.resolveLocalRef("https://example.invalid/schema.json"); ok {
+		t.Fatal("external reference unexpectedly resolved")
+	}
+	if _, _, ok := w.resolveLocalRef("#/components/schemas/missing"); ok {
+		t.Fatal("missing local pointer unexpectedly resolved")
+	}
+	if _, _, ok := w.resolveLocalRef("#/components/schemas/A~1B"); !ok {
+		t.Fatal("escaped JSON Pointer segment did not resolve")
+	}
+}
