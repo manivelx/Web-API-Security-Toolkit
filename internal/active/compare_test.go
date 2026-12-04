@@ -107,7 +107,7 @@ func TestCompareObjectRejectsIdenticalCredentialsBeforeRequest(t *testing.T) {
 func TestCompareObjectTransportFailureIsInconclusive(t *testing.T) {
 	requester := &fakeRequester{
 		responses: []*netx.Response{{StatusCode: http.StatusOK, Header: http.Header{}, Body: []byte("owner")}},
-		errors: []error{nil, errors.New("secret-bearing transport error")},
+		errors:    []error{nil, errors.New("secret-bearing transport error")},
 	}
 	got, err := CompareObject(context.Background(), requester, "http://localhost:3000/api/item/7", "owner-token", "other-token")
 	if err != nil {
