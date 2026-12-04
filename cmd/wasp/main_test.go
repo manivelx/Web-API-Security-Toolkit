@@ -145,7 +145,6 @@ paths:
 	}
 }
 
-
 func TestActiveCompareObjectUsesTwoEnvCredentialsAndStoresNoSecrets(t *testing.T) {
 	const ownerToken = "owner-canary-token-123"
 	const otherToken = "other-canary-token-456"
