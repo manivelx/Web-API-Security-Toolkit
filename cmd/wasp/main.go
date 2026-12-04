@@ -307,7 +307,7 @@ func runActive(args []string) error {
 
 func runFindings(args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("expected: wasp findings list|show|transition")
+		return fmt.Errorf("expected: wasp findings list|show|transition|report")
 	}
 	switch args[0] {
 	case "list":
@@ -358,6 +358,58 @@ func runFindings(args []string) error {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(item)
+	case "report":
+		fs := flag.NewFlagSet("findings report", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		directory := fs.String("dir", ".wasp/findings", "finding store directory")
+		format := fs.String("format", "markdown", "report format: markdown or json")
+		outputPath := fs.String("out", "", "optional output file (must not already exist)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() != 0 {
+			return fmt.Errorf("findings report accepts no positional arguments")
+		}
+		items, err := (findings.Store{Directory: *directory}).List()
+		if err != nil {
+			return fmt.Errorf("list findings for report: %w", err)
+		}
+		var output []byte
+		switch *format {
+		case "markdown":
+			output, err = findings.RenderMarkdown(items)
+		case "json":
+			output, err = findings.RenderJSON(items)
+		default:
+			return fmt.Errorf("report format must be markdown or json")
+		}
+		if err != nil {
+			return fmt.Errorf("render findings report: %w", err)
+		}
+		if *outputPath == "" {
+			_, err = os.Stdout.Write(output)
+			return err
+		}
+		file, err := os.OpenFile(*outputPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return fmt.Errorf("create report file: %w", err)
+		}
+		writeErr := func() error {
+			if _, err := file.Write(output); err != nil {
+				return err
+			}
+			return file.Sync()
+		}()
+		closeErr := file.Close()
+		if writeErr != nil || closeErr != nil {
+			_ = os.Remove(*outputPath)
+			if writeErr != nil {
+				return fmt.Errorf("write report file: %w", writeErr)
+			}
+			return fmt.Errorf("close report file: %w", closeErr)
+		}
+		fmt.Printf("Findings report: %s (%d finding(s), %s)\\n", *outputPath, len(items), *format)
+		return nil
 	case "transition":
 		fs := flag.NewFlagSet("findings transition", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
