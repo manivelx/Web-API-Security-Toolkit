@@ -282,7 +282,6 @@ mode:
 	}
 }
 
-
 func TestActiveCompareObjectRejectsOutOfScopeURLAndMissingCredentials(t *testing.T) {
 	ownerEnv := "WASP_TEST_MISSING_OWNER"
 	otherEnv := "WASP_TEST_MISSING_OTHER"
