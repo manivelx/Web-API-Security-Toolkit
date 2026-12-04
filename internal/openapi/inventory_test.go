@@ -373,3 +373,63 @@ func TestResolveLocalRefRejectsExternalAndInvalidPointers(t *testing.T) {
 		t.Fatal("escaped JSON Pointer segment did not resolve")
 	}
 }
+
+
+func TestSchemaAnalysisRespectsReadOnlyAndWriteOnlyFlags(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Property direction
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Input:
+      type: object
+      properties:
+        serverSecret:
+          type: string
+          readOnly: true
+        accessToken:
+          type: string
+    Output:
+      type: object
+      properties:
+        password:
+          type: string
+          writeOnly: true
+        privateKey:
+          type: string
+paths:
+  /direction:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Input'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Output'
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := findEndpoint(t, inventory, "/direction", "POST")
+	if len(endpoint.SchemaFindings) != 2 {
+		t.Fatalf("expected only directionally relevant sensitive fields, got %#v", endpoint.SchemaFindings)
+	}
+	for _, finding := range endpoint.SchemaFindings {
+		if finding.PropertyName == "serverSecret" || finding.PropertyName == "password" {
+			t.Fatalf("readOnly/writeOnly property was incorrectly flagged: %#v", finding)
+		}
+	}
+}
