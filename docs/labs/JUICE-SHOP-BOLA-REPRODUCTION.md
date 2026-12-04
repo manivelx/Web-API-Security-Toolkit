@@ -49,7 +49,7 @@ chmod +x scripts/labs/run-juice-shop-bola-check.sh
 
 The script validates the active scope offline, asks for Account A's observed basket ID, then securely prompts for the two raw Bearer token values without echoing them. Do not include the `Bearer ` prefix. It fixes the target host and route to `localhost:3000/rest/basket/<id>`, passes credentials only through environment variables, and clears those variables after the comparison.
 
-The script invokes the existing two-request, GET-only WASP command and writes Markdown and JSON reports under `~/Downloads`. Evidence metadata and finding snapshots remain under the repository's `.wasp` directory. The reports do not include response bodies or credentials. The script does not enumerate IDs or make state-changing requests.
+The script invokes the existing two-request, GET-only WASP command and writes Markdown and JSON reports under `~/Downloads`. Evidence metadata and finding snapshots remain isolated under `.wasp/labs/juice-shop-bola/`. The reports do not include response bodies or credentials. The script does not enumerate IDs or make state-changing requests.
 
 If you use a non-default scope path, set `WASP_SCOPE_FILE` before launching the script. Do not change the scope to include any non-local target.
 
