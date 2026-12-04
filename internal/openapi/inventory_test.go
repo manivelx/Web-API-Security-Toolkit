@@ -192,7 +192,6 @@ func hasCandidate(findings []Candidate, checkID string) bool {
 	return false
 }
 
-
 func TestParseTreatsEmptySecurityRequirementAsAnonymousAlternative(t *testing.T) {
 	spec := []byte(`openapi: 3.1.0
 info:
