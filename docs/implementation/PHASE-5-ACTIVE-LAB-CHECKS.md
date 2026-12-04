@@ -1,6 +1,6 @@
 # Phase 5 — Opt-in Active Lab Checks
 
-**Status:** Design baseline; implementation not yet started  
+**Status:** Design baseline with the first paired-identity implementation in progress; CI validation pending  
 **Branch:** `development`  
 **Scope:** Bounded, non-destructive runtime authorization comparisons against explicitly authorised lab endpoints
 
@@ -18,7 +18,7 @@ An active comparison must require all of the following:
 2. The CLI command is an explicit active-check command; passive commands never invoke it.
 3. The operator supplies an explicit `--confirm-authorized-lab` acknowledgement.
 4. The exact URL is inside the scope's host, scheme, port, path, and method policy.
-5. The selected method is GET or HEAD in the first implementation.
+5. The selected method is GET only in the first implementation.
 6. Both identity credentials are read from named environment variables. Credential values must never be accepted as command-line arguments, printed, persisted, or included in errors.
 7. The operator supplies the exact object URL. The toolkit must not enumerate, mutate, infer, or increment object identifiers.
 
@@ -42,7 +42,7 @@ The command performs at most two requests to the same exact URL:
 - Owner identity: establishes the expected representation for the supplied object.
 - Other identity: checks whether a distinct, explicitly supplied identity can retrieve that same object.
 
-The initial credential adapter supports only an HTTP Bearer token in the Authorization header. It does not support cookies, arbitrary headers, OAuth refresh, login automation, or credential acquisition. The two environment-variable names must be distinct, valid identifiers, and both values must be non-empty. Environment values are read at execution time and are never copied into config files.
+The initial credential adapter supports only an HTTP Bearer token in the Authorization header. It does not support cookies, arbitrary headers, OAuth refresh, login automation, or credential acquisition. The two environment-variable names must be distinct, valid identifiers, and both values must be non-empty. Environment values are read at execution time, removed from the process environment immediately after retrieval, and are never copied into config files. The operator is responsible for ensuring the tokens represent two different principals; distinct token strings alone cannot establish distinct account identities.
 
 The command does not follow redirects outside the existing netx redirect policy. Redirects remain subject to full scope and DNS/IP revalidation. For the first slice, redirect responses should be reported as inconclusive rather than silently treated as successful object retrieval.
 
@@ -98,7 +98,7 @@ The comparison must not infer that different status codes alone prove authorizat
 ### 5B — Active command and opt-in gates
 
 - Add `wasp active compare-object`.
-- Require active scope mode, explicit acknowledgement, exact URL, GET/HEAD, two distinct environment variable names, and two distinct non-empty token values.
+- Require active scope mode, explicit acknowledgement, exact URL, GET only, two distinct environment variable names, and two distinct non-empty token values.
 - Reject missing/invalid configuration before any network activity.
 - Keep the CLI output concise and redact all identity details.
 
