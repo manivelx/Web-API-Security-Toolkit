@@ -60,9 +60,15 @@ func analyzeEndpointSchemas(document map[string]any, operation map[string]any) [
 	}
 	sort.Slice(out, func(i, j int) bool {
 		a, b := out[i], out[j]
-		if a.Location != b.Location { return a.Location < b.Location }
-		if a.StatusCode != b.StatusCode { return a.StatusCode < b.StatusCode }
-		if a.MediaType != b.MediaType { return a.MediaType < b.MediaType }
+		if a.Location != b.Location {
+			return a.Location < b.Location
+		}
+		if a.StatusCode != b.StatusCode {
+			return a.StatusCode < b.StatusCode
+		}
+		if a.MediaType != b.MediaType {
+			return a.MediaType < b.MediaType
+		}
 		return a.PropertyPath < b.PropertyPath
 	})
 	return out
@@ -88,10 +94,14 @@ func (w *schemaWalker) walk(value any, location, mediaType, status, prefix strin
 	for _, name := range sortedKeys(properties) {
 		property, _ := objectValue(properties[name])
 		propertyPath := name
-		if prefix != "" { propertyPath = prefix + "." + name }
+		if prefix != "" {
+			propertyPath = prefix + "." + name
+		}
 		if isSensitiveProperty(name) {
 			signal := "sensitive_request_property"
-			if location == "response" { signal = "sensitive_response_property" }
+			if location == "response" {
+				signal = "sensitive_response_property"
+			}
 			finding := SchemaFinding{
 				Location: location, MediaType: safeText(mediaType, 128),
 				StatusCode: safeText(status, 16), PropertyPath: safeText(propertyPath, 256),
@@ -129,10 +139,14 @@ func (w *schemaWalker) resolveLocalRef(ref string) (any, string, bool) {
 		case map[string]any:
 			var exists bool
 			current, exists = node[part]
-			if !exists { return nil, "", false }
+			if !exists {
+				return nil, "", false
+			}
 		case []any:
 			index, err := strconv.Atoi(part)
-			if err != nil || index < 0 || index >= len(node) { return nil, "", false }
+			if err != nil || index < 0 || index >= len(node) {
+				return nil, "", false
+			}
 			current = node[index]
 		default:
 			return nil, "", false
@@ -167,8 +181,12 @@ func isSensitiveProperty(name string) bool {
 func schemaCandidates(endpoint Endpoint) []Candidate {
 	request, response := false, false
 	for _, finding := range endpoint.SchemaFindings {
-		if finding.Location == "request" { request = true }
-		if finding.Location == "response" { response = true }
+		if finding.Location == "request" {
+			request = true
+		}
+		if finding.Location == "response" {
+			response = true
+		}
 	}
 	var out []Candidate
 	if request {
@@ -188,21 +206,21 @@ func newSchemaCandidate(endpoint Endpoint, checkID, title, description string) C
 	sum := sha256.Sum256([]byte(checkID + "\x00" + endpoint.Method + "\x00" + endpoint.Path))
 	mappings := []Mapping{{
 		Framework: "OWASP API Security Top 10 (2023)", ID: "API3:2023",
-		Name: "Broken Object Property Level Authorization",
-		Guidance: "related-review-reference",
+		Name:      "Broken Object Property Level Authorization",
+		Guidance:  "related-review-reference",
 		Reference: "https://api-security.owasp.org/editions/2023/en/0xa3-broken-object-property-level-authorization/",
 	}}
 	if strings.HasSuffix(checkID, "sensitive_request_property") {
 		mappings = append(mappings, Mapping{
 			Framework: "CWE", ID: "CWE-915",
-			Name: "Improperly Controlled Modification of Dynamically-Determined Object Attributes",
-			Guidance: "related-review-reference",
+			Name:      "Improperly Controlled Modification of Dynamically-Determined Object Attributes",
+			Guidance:  "related-review-reference",
 			Reference: "https://cwe.mitre.org/data/definitions/915.html",
 		})
 	} else {
 		mappings = append(mappings, Mapping{
 			Framework: "CWE", ID: "CWE-200", Name: "Exposure of Sensitive Information to an Unauthorized Actor",
-			Guidance: "related-review-reference",
+			Guidance:  "related-review-reference",
 			Reference: "https://cwe.mitre.org/data/definitions/200.html",
 		})
 	}
@@ -212,4 +230,3 @@ func newSchemaCandidate(endpoint Endpoint, checkID, title, description string) C
 		Title: title, Description: description, Mappings: mappings,
 	}
 }
-
