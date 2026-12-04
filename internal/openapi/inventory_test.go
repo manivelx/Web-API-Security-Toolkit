@@ -1,0 +1,193 @@
+package openapi
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestParseInventoriesOperationsParametersAndSecurity(t *testing.T) {
+	spec := []byte(`openapi: 3.1.0
+info:
+  title: Example API
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+paths:
+  /users:
+    parameters:
+      - name: api-version
+        in: header
+        required: false
+        schema:
+          type: string
+    get:
+      operationId: listUsers
+      responses:
+        "200":
+          description: OK
+    post:
+      operationId: createUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+      responses:
+        "201":
+          description: Created
+  /admin/reset-password:
+    post:
+      operationId: resetPassword
+      security: []
+      responses:
+        "204":
+          description: Reset
+`)
+
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inventory.OpenAPIVersion != "3.1.0" || inventory.Title != "Example API" {
+		t.Fatalf("unexpected document metadata: %#v", inventory)
+	}
+	if inventory.EndpointCount != 3 || len(inventory.Endpoints) != 3 {
+		t.Fatalf("expected three operations, got %d", inventory.EndpointCount)
+	}
+	if len(inventory.SecuritySchemes) != 2 {
+		t.Fatalf("expected two security schemes, got %#v", inventory.SecuritySchemes)
+	}
+
+	get := findEndpoint(t, inventory, "/users", "GET")
+	if !get.SecurityDeclared || !get.AuthRequired || len(get.SecuritySchemes) != 1 || get.SecuritySchemes[0] != "bearerAuth" {
+		t.Fatalf("global security was not inherited: %#v", get)
+	}
+	if len(get.Parameters) != 1 || get.Parameters[0].Name != "api-version" {
+		t.Fatalf("path-level parameter was not inherited: %#v", get.Parameters)
+	}
+
+	post := findEndpoint(t, inventory, "/users", "POST")
+	if !post.SecurityDeclared || post.AuthRequired {
+		t.Fatalf("operation-level empty security did not override global security: %#v", post)
+	}
+	if post.RequestBody == nil || !post.RequestBody.Required || len(post.RequestBody.Content) != 1 {
+		t.Fatalf("request body inventory missing: %#v", post.RequestBody)
+	}
+	if post.RequestBody.Content[0].SchemaRef != "#/components/schemas/User" {
+		t.Fatalf("local schema reference was not retained: %#v", post.RequestBody.Content)
+	}
+	if !hasCandidate(inventory.Findings, "api.sensitive_operation.anonymous") {
+		t.Fatalf("expected anonymous sensitive-operation candidate: %#v", inventory.Findings)
+	}
+	if strings.Contains(string(spec), inventory.SpecSHA256) {
+		t.Fatal("unexpected spec hash collision")
+	}
+}
+
+func TestParseFindsSensitiveOperationWithoutDeclaredSecurity(t *testing.T) {
+	spec := []byte(`openapi: 3.0.3
+info:
+  title: Payments
+paths:
+  /payments/transfer:
+    post:
+      operationId: transferFunds
+      responses:
+        "202":
+          description: Accepted
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inventory.Findings) != 1 || inventory.Findings[0].CheckID != "api.sensitive_operation.security_missing" {
+		t.Fatalf("expected missing-security candidate, got %#v", inventory.Findings)
+	}
+	firstID := inventory.Findings[0].ID
+	again, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Findings[0].ID != firstID {
+		t.Fatal("candidate identifier is not stable")
+	}
+}
+
+func TestParseDoesNotResolveExternalReferences(t *testing.T) {
+	spec := []byte(`openapi: 3.2.0
+info:
+  title: External references
+paths:
+  /items:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: https://example.invalid/schema.json
+      responses:
+        "200":
+          description: OK
+`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := inventory.Endpoints[0].RequestBody
+	if body == nil || len(body.Content) != 1 || body.Content[0].SchemaRef != "" {
+		t.Fatalf("external reference should not be retained or resolved: %#v", body)
+	}
+}
+
+func TestParseRejectsUnsupportedAndOversizedSpecifications(t *testing.T) {
+	if _, err := Parse([]byte("openapi: 2.0.0\npaths: {}\n")); err != ErrUnsupportedVersion {
+		t.Fatalf("expected unsupported-version error, got %v", err)
+	}
+	if _, err := Parse([]byte(strings.Repeat("x", MaxSpecBytes+1))); err == nil {
+		t.Fatal("expected oversized specification to be rejected")
+	}
+	if _, err := Parse([]byte("openapi: 3.1.0\npaths: []\n")); err == nil {
+		t.Fatal("expected invalid paths object to be rejected")
+	}
+}
+
+func TestParseAcceptsJSONAndSortsEndpoints(t *testing.T) {
+	spec := []byte(`{"openapi":"3.0.0","info":{"title":"JSON API"},"paths":{"/z":{"get":{"responses":{"200":{"description":"ok"}}}},"/a":{"post":{"responses":{"201":{"description":"created"}}}}}}`)
+	inventory, err := Parse(spec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inventory.EndpointCount != 2 || inventory.Endpoints[0].Path != "/a" || inventory.Endpoints[1].Path != "/z" {
+		t.Fatalf("endpoints are not deterministically ordered: %#v", inventory.Endpoints)
+	}
+}
+
+func findEndpoint(t *testing.T, inventory *Inventory, path, method string) Endpoint {
+	t.Helper()
+	for _, endpoint := range inventory.Endpoints {
+		if endpoint.Path == path && endpoint.Method == method {
+			return endpoint
+		}
+	}
+	t.Fatalf("endpoint %s %s not found", method, path)
+	return Endpoint{}
+}
+
+func hasCandidate(findings []Candidate, checkID string) bool {
+	for _, finding := range findings {
+		if finding.CheckID == checkID {
+			return true
+		}
+	}
+	return false
+}
