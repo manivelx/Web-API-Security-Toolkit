@@ -374,7 +374,6 @@ func TestResolveLocalRefRejectsExternalAndInvalidPointers(t *testing.T) {
 	}
 }
 
-
 func TestSchemaAnalysisRespectsReadOnlyAndWriteOnlyFlags(t *testing.T) {
 	spec := []byte(`openapi: 3.1.0
 info:
