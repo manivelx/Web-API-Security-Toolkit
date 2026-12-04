@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/findings"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/openapi"
 )
 
@@ -204,6 +205,7 @@ mode:
 		t.Fatal(err)
 	}
 	evidenceDir := filepath.Join(t.TempDir(), "evidence")
+	findingsDir := filepath.Join(t.TempDir(), "findings")
 	target := fmt.Sprintf("http://localhost:%s/api/resource/explicit-7", portText)
 
 	if err := run([]string{
@@ -213,6 +215,7 @@ mode:
 		"--owner-token-env", ownerEnv,
 		"--other-token-env", otherEnv,
 		"--evidence-dir", evidenceDir,
+		"--findings-dir", findingsDir,
 		"--confirm-authorized-lab",
 	}); err != nil {
 		t.Fatal(err)
@@ -226,6 +229,11 @@ mode:
 	}
 	if len(entries) != 2 {
 		t.Fatalf("expected two metadata evidence records, got %d", len(entries))
+	}
+	storedFindings, err := (findings.Store{Directory: findingsDir}).List()
+	if err != nil { t.Fatal(err) }
+	if len(storedFindings) != 1 || storedFindings[0].Status != findings.StatusCandidate || len(storedFindings[0].EvidenceRefs) != 2 {
+		t.Fatalf("active comparison should persist one candidate linked to both evidence records: %#v", storedFindings)
 	}
 	for _, entry := range entries {
 		encoded, err := os.ReadFile(filepath.Join(evidenceDir, entry.Name()))
@@ -342,5 +350,45 @@ func TestResolvedCommitPrefersExplicitAndUsesBuildRevisionFallback(t *testing.T)
 	}
 	if got := resolvedCommit("unknown", nil); got != "unknown" {
 		t.Fatalf("missing build metadata should remain unknown, got %q", got)
+	}
+}
+
+
+func TestFindingsTransitionRequiresStoredEvidenceAndManualConfirmation(t *testing.T) {
+	findingDir := filepath.Join(t.TempDir(), "findings")
+	evidenceDir := filepath.Join(t.TempDir(), "evidence")
+	record, err := evidence.NewRecord("GET", "http://localhost:3000/api/item/9", 200, http.Header{}, 10, time.Now())
+	if err != nil { t.Fatal(err) }
+	ref, err := (evidence.Store{Directory: evidenceDir}).Write(record)
+	if err != nil { t.Fatal(err) }
+	candidate, err := findings.NewCandidate("api.authz.object_access", "Potential object access", "medium", "low",
+		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", ref, time.Now())
+	if err != nil { t.Fatal(err) }
+	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil { t.Fatal(err) }
+
+	base := []string{"findings", "transition", "--dir", findingDir, "--evidence-dir", evidenceDir,
+		"--id", candidate.ID, "--status", "validated", "--evidence-ref", ref}
+	if err := run(base); err == nil || !strings.Contains(err.Error(), "confirm-manual-review") {
+		t.Fatalf("manual confirmation should be required, got %v", err)
+	}
+	args := append(append([]string{}, base...), "--confirm-manual-review")
+	if err := run(args); err != nil { t.Fatal(err) }
+	stored, err := (findings.Store{Directory: findingDir}).Read(candidate.ID)
+	if err != nil { t.Fatal(err) }
+	if stored.Status != findings.StatusValidated || stored.Validation == nil || stored.Validation.EvidenceRef != ref {
+		t.Fatalf("finding transition was not persisted: %#v", stored)
+	}
+}
+
+func TestFindingsTransitionRejectsUnknownEvidenceReference(t *testing.T) {
+	findingDir := filepath.Join(t.TempDir(), "findings")
+	evidenceDir := filepath.Join(t.TempDir(), "evidence")
+	candidate, err := findings.NewCandidate("api.authz.object_access", "Potential object access", "medium", "low",
+		"Review object ownership.", "GET", "http://localhost:3000/api/item/9", evidenceOne, time.Now())
+	if err != nil { t.Fatal(err) }
+	if _, err := (findings.Store{Directory: findingDir}).Write(candidate); err != nil { t.Fatal(err) }
+	if err := run([]string{"findings", "transition", "--dir", findingDir, "--evidence-dir", evidenceDir,
+		"--id", candidate.ID, "--status", "validated", "--evidence-ref", evidenceTwo, "--confirm-manual-review"}); err == nil {
+		t.Fatal("transition should reject evidence references absent from the evidence store")
 	}
 }
