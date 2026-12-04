@@ -17,7 +17,10 @@ A runnable `wasp` CLI that loads a strict scope file, validates target URLs, and
 │   ├── main.go
 │   └── main_test.go
 ├── internal/
-│   ├── evidence/\n│   │   ├── redact.go\n│   │   └── redact_test.go\n│   ├── config/
+│   ├── evidence/
+│   │   ├── redact.go
+│   │   └── redact_test.go
+│   ├── config/
 │   │   ├── scope.go
 │   │   └── scope_test.go
 │   ├── scope/
