@@ -1,6 +1,6 @@
 # Phase 6 — Finding Lifecycle and Reports
 
-**Status:** Phase 6A finding identity and lifecycle model implemented and CI-validated on Linux, Windows, and macOS; persistence, CLI management, and report generation remain in progress  
+**Status:** Phase 6A finding identity/lifecycle model and Phase 6B append-only local persistence implemented and CI-validated on Linux, Windows, and macOS; CLI management and report generation remain in progress  
 **Branch:** `development`
 
 ## Goal
@@ -24,12 +24,16 @@ The model deliberately does not accept an automated confidence score or HTTP res
 
 ## 6B — Persistence
 
-Next implementation slice:
+Implemented in `internal/findings/store.go`:
 
-- Store finding records under owner-only local permissions.
-- Validate IDs, deduplication keys, status transitions, and evidence references at read/write boundaries.
-- Preserve manual status when new candidate observations merge into an existing finding.
-- Never store request/response bodies, tokens, cookies, or raw identity labels.
+- Append-only, revisioned JSON snapshots; existing records are never overwritten.
+- Owner-only directory and file permissions where the platform exposes POSIX permission bits.
+- Bounded reads, strict JSON decoding, revision/filename consistency, and full model validation at the persistence boundary.
+- Deterministic listing and latest-revision retrieval.
+- Automated observations merge evidence references and never downgrade manually assigned validated/false-positive states.
+- No request/response bodies, tokens, cookies, or raw identity labels are part of the finding schema.
+
+Concurrency note: snapshots are collision-safe across concurrent writers, but `Observe` is a read/merge/write sequence rather than a cross-process transaction. The CLI integration must serialize lifecycle mutations or add a transactional lock before parallel writers are supported.
 
 ## 6C — CLI lifecycle
 
