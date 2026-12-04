@@ -92,7 +92,7 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 - [x] Import local OpenAPI 3.0, 3.1, and 3.2 YAML/JSON specifications without network reference resolution.
 - [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
 - [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
-- [ ] Map candidate checks to OWASP API Security Top 10 and CWE identifiers where appropriate.
+- [x] Map authorization candidates to OWASP API5:2023 and CWE-862/CWE-285 review references.
 - [x] Complete cross-platform validation of OpenAPI import and candidate checks.
 
 ## Phase 5 — Opt-in active lab checks
