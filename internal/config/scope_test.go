@@ -95,7 +95,6 @@ func TestParseScopeRejectsNonCanonicalCIDR(t *testing.T) {
 	}
 }
 
-
 func TestActiveLabExampleIsNarrowAndReadOnly(t *testing.T) {
 	cfg, err := LoadScope("../../configs/active-lab.example.yaml")
 	if err != nil {
