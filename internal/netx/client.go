@@ -134,9 +134,40 @@ func New(policy *scope.Policy, limits config.Limits, resolver Resolver) (*Client
 	return c, nil
 }
 
-// Do sends one GET or HEAD request and manually follows only redirects that
-// independently pass the complete scope and DNS/IP policy.
+// Do sends one GET or HEAD request without application credentials.
 func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, error) {
+	return c.do(ctx, method, rawURL, "")
+}
+
+// DoWithBearer sends one GET or HEAD request with a narrowly scoped Bearer
+// credential. Credentials are never logged or persisted. Redirects that
+// change origin are refused so the credential cannot be forwarded elsewhere.
+func (c *Client) DoWithBearer(ctx context.Context, method, rawURL, token string) (*Response, error) {
+	if !validBearerToken(token) {
+		return nil, fmt.Errorf("invalid Bearer credential")
+	}
+	return c.do(ctx, method, rawURL, token)
+}
+
+func validBearerToken(token string) bool {
+	if token == "" || len(token) > 8192 {
+		return false
+	}
+	core := strings.TrimRight(token, "=")
+	if core == "" || strings.Contains(strings.TrimSuffix(token, core), "=") {
+		return false
+	}
+	for _, r := range core {
+		if !((r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') ||
+			(r >= '0' && r <= '9') || strings.ContainsRune("-._~+/", r)) {
+			return false
+		}
+	}
+	return true
+}
+
+// do sends a bounded request through the immutable scope and DNS/IP policy.
+func (c *Client) do(ctx context.Context, method, rawURL, bearer string) (*Response, error) {
 	method = strings.ToUpper(method)
 	if method != http.MethodGet && method != http.MethodHead {
 		return nil, fmt.Errorf("only GET and HEAD are available in the initial transport phase")
@@ -176,6 +207,9 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			requestCancel()
 			return nil, fmt.Errorf("could not create HTTP request")
 		}
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
 		resp, err := c.http.Do(req)
 		if err != nil {
 			requestCancel()
@@ -205,6 +239,9 @@ func (c *Client) Do(ctx context.Context, method, rawURL string) (*Response, erro
 			next, err := decision.URL.Parse(location)
 			if err != nil {
 				return nil, fmt.Errorf("invalid redirect location")
+			}
+			if bearer != "" && !sameOrigin(decision.URL, next) {
+				return nil, fmt.Errorf("credential-bearing redirect changed origin; request stopped")
 			}
 			redirects = append(redirects, redactURL(decision.URL))
 			current = next.String()
@@ -335,6 +372,23 @@ func (c *Client) waitRate(ctx context.Context) error {
 		case <-timer.C:
 		}
 	}
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil || !strings.EqualFold(a.Scheme, b.Scheme) ||
+		!strings.EqualFold(a.Hostname(), b.Hostname()) {
+		return false
+	}
+	port := func(u *url.URL) string {
+		if value := u.Port(); value != "" {
+			return value
+		}
+		if strings.EqualFold(u.Scheme, "https") {
+			return "443"
+		}
+		return "80"
+	}
+	return port(a) == port(b)
 }
 
 func isRedirect(status int) bool {
