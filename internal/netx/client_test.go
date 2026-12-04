@@ -7,7 +7,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"net/netip"
 	"sync"
 	"sync/atomic"
@@ -410,5 +409,28 @@ func TestSameOriginNormalisesDefaultPorts(t *testing.T) {
 	c, _ := url.Parse("https://example.test:444/next")
 	if sameOrigin(a, c) {
 		t.Fatal("different ports must not be treated as the same origin")
+	}
+}
+
+
+func TestDoWithBearerReturnsRedirectWithoutFollowingIt(t *testing.T) {
+	var hits atomic.Int32
+	server, port := testServer(t, func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		http.Redirect(w, r, "http://outside.example:8080/collect", http.StatusFound)
+	})
+	defer server.Close()
+
+	resolver := &staticResolver{ips: []netip.Addr{parseIP(t, "127.0.0.1")}}
+	client := newTestClient(t, port, resolver, 3, 32, 3)
+	got, err := client.DoWithBearer(context.Background(), "GET", fmt.Sprintf("http://localhost:%d/object/7", port), "valid-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.StatusCode != http.StatusFound {
+		t.Fatalf("expected redirect response to be returned, got %d", got.StatusCode)
+	}
+	if hits.Load() != 1 || resolver.calls.Load() != 1 {
+		t.Fatalf("credential-bearing redirect was followed: hits=%d DNS=%d", hits.Load(), resolver.calls.Load())
 	}
 }
