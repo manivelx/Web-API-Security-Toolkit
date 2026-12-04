@@ -6,9 +6,10 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 SCOPE_FILE="${WASP_SCOPE_FILE:-$ROOT/configs/active-lab.example.yaml}"
-EVIDENCE_DIR="$ROOT/.wasp/evidence"
-FINDINGS_DIR="$ROOT/.wasp/findings"
-STAMP="$(date +%Y%m%d-%H%M%S)"
+LAB_DATA_DIR="$ROOT/.wasp/labs/juice-shop-bola"
+EVIDENCE_DIR="$LAB_DATA_DIR/evidence"
+FINDINGS_DIR="$LAB_DATA_DIR/findings"
+STAMP="$(date +%Y%m%d-%H%M%S)-$"
 REPORT_BASE="$HOME/Downloads/wasp-juice-shop-bola-$STAMP"
 
 mkdir -p "$HOME/Downloads"
