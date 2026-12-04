@@ -133,7 +133,7 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 
 - [x] List and show findings.
 - [x] Add evidence-gated manual status transitions.
-- [ ] Generate Markdown and JSON reports.
+- [x] Generate deterministic Markdown and JSON reports with metadata-only content and safe file creation.
 - [ ] Optionally add SARIF output.
 - [ ] Import ZAP/Nuclei findings as unverified until independently validated.
 - [ ] Re-run minimal reproduction through the same policy-enforcing client.
