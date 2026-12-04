@@ -144,3 +144,141 @@ paths:
 		t.Fatal("CLI overwrote an existing inventory file")
 	}
 }
+
+
+func TestActiveCompareObjectUsesTwoEnvCredentialsAndStoresNoSecrets(t *testing.T) {
+	const ownerToken = "owner-canary-token-123"
+	const otherToken = "other-canary-token-456"
+	ownerEnv := "WASP_TEST_OWNER_TOKEN"
+	otherEnv := "WASP_TEST_OTHER_TOKEN"
+	t.Setenv(ownerEnv, ownerToken)
+	t.Setenv(otherEnv, otherToken)
+
+	var requests int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Method != http.MethodGet {
+			t.Errorf("unexpected method %q", r.Method)
+		}
+		if r.Header.Get("Authorization") != "Bearer "+ownerToken &&
+			r.Header.Get("Authorization") != "Bearer "+otherToken {
+			t.Errorf("unexpected or missing identity credential")
+		}
+		w.Header().Set("Set-Cookie", "session=active-canary-cookie")
+		_, _ = w.Write([]byte("same-private-object-representation"))
+	}))
+	defer server.Close()
+
+	_, portText, err := net.SplitHostPort(strings.TrimPrefix(server.URL, "http://"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	scopePath := filepath.Join(t.TempDir(), "active-scope.yaml")
+	scopeYAML := fmt.Sprintf(`version: 1
+assessment:
+  id: local-active-lab
+  authorization: "Operator-owned local lab"
+targets:
+  hosts: [localhost]
+  schemes: [http]
+  ports: [%s]
+  methods: [GET]
+  excluded_paths: []
+network:
+  allow_private_cidrs: ["127.0.0.0/8"]
+  deny_cidrs: ["169.254.0.0/16"]
+limits:
+  max_requests: 2
+  requests_per_second: 10
+  burst: 2
+  request_timeout: 2s
+  total_timeout: 5s
+  max_response_bytes: 1024
+  max_redirects: 0
+mode:
+  passive: true
+  active: true
+  allow_state_changing: false
+`, portText)
+	if err := os.WriteFile(scopePath, []byte(scopeYAML), 0600); err != nil {
+		t.Fatal(err)
+	}
+	evidenceDir := filepath.Join(t.TempDir(), "evidence")
+	target := fmt.Sprintf("http://localhost:%s/api/resource/explicit-7", portText)
+
+	if err := run([]string{
+		"active", "compare-object",
+		"--scope", scopePath,
+		"--url", target,
+		"--owner-token-env", ownerEnv,
+		"--other-token-env", otherEnv,
+		"--evidence-dir", evidenceDir,
+		"--confirm-authorized-lab",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if requests != 2 {
+		t.Fatalf("expected exactly two requests, got %d", requests)
+	}
+	entries, err := os.ReadDir(evidenceDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("expected two metadata evidence records, got %d", len(entries))
+	}
+	for _, entry := range entries {
+		encoded, err := os.ReadFile(filepath.Join(evidenceDir, entry.Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, secret := range []string{ownerToken, otherToken, "active-canary-cookie", "same-private-object-representation"} {
+			if strings.Contains(string(encoded), secret) {
+				t.Fatalf("evidence persisted sensitive canary %q", secret)
+			}
+		}
+	}
+}
+
+func TestActiveCompareObjectRequiresActiveScopeAndAcknowledgement(t *testing.T) {
+	scopePath := filepath.Join(t.TempDir(), "scope.yaml")
+	scopeYAML := `version: 1
+assessment:
+  id: passive-only
+  authorization: "Local test"
+targets:
+  hosts: [localhost]
+  schemes: [http]
+  ports: [3000]
+  methods: [GET]
+  excluded_paths: []
+network:
+  allow_private_cidrs: ["127.0.0.0/8"]
+  deny_cidrs: ["169.254.0.0/16"]
+limits:
+  max_requests: 2
+  requests_per_second: 1
+  burst: 1
+  request_timeout: 2s
+  total_timeout: 5s
+  max_response_bytes: 1024
+  max_redirects: 0
+mode:
+  passive: true
+  active: false
+  allow_state_changing: false
+`
+	if err := os.WriteFile(scopePath, []byte(scopeYAML), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"active", "compare-object", "--scope", scopePath,
+		"--url", "http://localhost:3000/api/resource/7",
+		"--owner-token-env", "WASP_OWNER", "--other-token-env", "WASP_OTHER"}
+	if err := run(args); err == nil || !strings.Contains(err.Error(), "acknowledgement") {
+		t.Fatalf("missing acknowledgement should be rejected first, got %v", err)
+	}
+	args = append(args, "--confirm-authorized-lab")
+	if err := run(args); err == nil || !strings.Contains(err.Error(), "mode.active=true") {
+		t.Fatalf("passive-only scope should reject active checks, got %v", err)
+	}
+}
