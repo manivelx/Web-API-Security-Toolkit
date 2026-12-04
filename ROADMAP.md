@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 OpenAPI inventory, including bounded local schema analysis and qualified OWASP/CWE mappings, are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Keep `main` unchanged.
+**Status:** Phases 1–4 are implemented and CI-validated on Linux, Windows, and macOS; Linux race tests and supported desktop cross-compilation pass. Phase 5 safety design is documented; implementation has not started. Keep `main` unchanged.
 
 ## Project objective
 
@@ -93,15 +93,24 @@ Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/P
 - [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
 - [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
 - [x] Attach qualified OWASP API2/API5 and CWE-306/CWE-862 review references; preserve MITRE mapping guidance.
-- [x] Complete cross-platform validation of initial OpenAPI import and security-declaration candidates.\n- [x] Add bounded local JSON Pointer resolution for request/response schemas with cycle, depth, and node limits.\n- [x] Resolve local component references for parameters, request bodies, and response objects with cycle and reference-chain limits.\n- [x] Inventory sensitive-looking request/response property paths without retaining schema examples or values.\n- [x] Add conservative API3/CWE review candidates for writable and exposed sensitive properties, respecting readOnly/writeOnly semantics.\n- [x] Complete adversarial and cross-platform CI validation for schema analysis.
+- [x] Complete cross-platform validation of initial OpenAPI import and security-declaration candidates.
+- [x] Add bounded local JSON Pointer resolution for request/response schemas with cycle, depth, and node limits.
+- [x] Resolve local component references for parameters, request bodies, and response objects with cycle and reference-chain limits.
+- [x] Inventory sensitive-looking request/response property paths without retaining schema examples or values.
+- [x] Add conservative API3/CWE review candidates for writable and exposed sensitive properties, respecting readOnly/writeOnly semantics.
+- [x] Complete adversarial and cross-platform CI validation for schema analysis.
 
 ## Phase 5 — Opt-in active lab checks
 
-- [ ] Add a visible active-check opt-in and warning.
-- [ ] Start with bounded, non-destructive checks.
-- [ ] Require separate confirmation for state-changing methods.
-- [ ] Validate access-control candidates using separate lab identities.
-- [ ] Keep active checks inside deliberately vulnerable local applications.
+Design: [docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md](docs/implementation/PHASE-5-ACTIVE-LAB-CHECKS.md)
+
+- [ ] Implement credential-safe Bearer requests through `internal/netx`.
+- [ ] Add explicit active-mode and `--confirm-authorized-lab` gates.
+- [ ] Add paired-identity GET/HEAD comparison for one operator-supplied object URL.
+- [ ] Keep body fingerprints ephemeral; never persist bodies, hashes, or credentials.
+- [ ] Emit low-confidence candidates only; ambiguous results remain inconclusive.
+- [ ] Add fail-closed, redaction, and cross-platform adversarial tests.
+- [ ] Keep state-changing checks out of the first Phase 5 slice.
 
 ## Phase 6 — Finding lifecycle and reports
 
