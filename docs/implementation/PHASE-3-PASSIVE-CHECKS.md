@@ -1,6 +1,6 @@
 # Phase 3 — Passive Web Assessment
 
-**Status:** Initial passive response-header and cookie checks implemented; Latest expanded checks pass on Linux and Windows; Linux race tests and desktop cross-compilation are green, while the macOS job is queued.
+**Status:** Passive response-header, cookie, and TLS metadata checks implemented. Latest TLS changes are committed to `development`; full local and cross-platform CI validation is pending.
 
 ## Implemented checks
 
@@ -16,6 +16,19 @@ The scoped `request` command runs these checks only when `mode.passive: true`:
 - Conservative CORS candidates for wildcard and null origins.
 - Generic verbose-error signatures in the first 1 MiB of text-like response bodies, inspected in memory only.
 - Presence of Server and X-Powered-By headers as information-disclosure review candidates.
+
+
+## TLS metadata and checks
+
+The policy-enforcing HTTP client records TLS properties from the connection already established for an in-scope HTTPS request:
+
+- Negotiated TLS version, cipher suite, ALPN protocol, and session-resumption state.
+- SHA-256 fingerprint of the peer leaf certificate.
+- Certificate validity timestamps, DNS/IP SAN counts, CA flag, signature algorithm, and whether a verified chain was reported.
+
+The evidence schema deliberately excludes raw certificate bytes, subject and issuer distinguished names, serial numbers, and individual SAN values. TLS metadata is included in the content-derived evidence reference, so changing it invalidates the record.
+
+Passive TLS candidates cover deprecated protocol metadata, missing verified-chain metadata, unavailable or invalid validity timestamps, certificates not yet valid or expired, and certificates expiring within 30 days. These checks inspect only the captured connection metadata and send no additional requests. The current transport requires TLS 1.2 or newer and uses Go's default certificate verification.
 
 ## Finding contract
 
@@ -33,4 +46,4 @@ These are passive hardening candidates, not confirmed vulnerabilities. Header ab
 
 ## Not yet implemented
 
-CORS origin-reflection testing, deeper framework-specific error-page analysis, TLS protocol/certificate metadata, and report export remain future work.
+CORS origin-reflection testing, deeper framework-specific error-page analysis, CORS origin-reflection testing, deeper framework-specific error-page analysis, and report export remain future work.
