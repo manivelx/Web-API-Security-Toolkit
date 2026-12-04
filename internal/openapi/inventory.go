@@ -18,18 +18,18 @@ const (
 )
 
 var (
-	ErrInvalidSpec      = errors.New("invalid OpenAPI specification")
+	ErrInvalidSpec        = errors.New("invalid OpenAPI specification")
 	ErrUnsupportedVersion = errors.New("unsupported OpenAPI version")
 )
 
 type Inventory struct {
-	OpenAPIVersion string           `json:"openapi_version"`
-	Title          string           `json:"title,omitempty"`
-	SpecSHA256     string           `json:"spec_sha256"`
-	EndpointCount  int              `json:"endpoint_count"`
+	OpenAPIVersion  string           `json:"openapi_version"`
+	Title           string           `json:"title,omitempty"`
+	SpecSHA256      string           `json:"spec_sha256"`
+	EndpointCount   int              `json:"endpoint_count"`
 	SecuritySchemes []SecurityScheme `json:"security_schemes,omitempty"`
-	Endpoints      []Endpoint       `json:"endpoints"`
-	Findings       []Candidate      `json:"findings,omitempty"`
+	Endpoints       []Endpoint       `json:"endpoints"`
+	Findings        []Candidate      `json:"findings,omitempty"`
 }
 
 type SecurityScheme struct {
@@ -62,14 +62,14 @@ type Parameter struct {
 }
 
 type RequestBody struct {
-	Required bool           `json:"required"`
-	Content  []MediaSchema  `json:"content,omitempty"`
+	Required bool          `json:"required"`
+	Content  []MediaSchema `json:"content,omitempty"`
 }
 
 type MediaSchema struct {
-	MediaType string `json:"media_type"`
+	MediaType  string `json:"media_type"`
 	SchemaType string `json:"schema_type,omitempty"`
-	SchemaRef string `json:"schema_ref,omitempty"`
+	SchemaRef  string `json:"schema_ref,omitempty"`
 }
 
 type Candidate struct {
@@ -253,7 +253,7 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 			identity := location + "\x00" + name
 			byIdentity[identity] = Parameter{
 				Name: name, In: location, Required: boolValue(parameter["required"]),
-				SchemaType: schemaType, SchemaRef: schemaRef,
+				SchemaType: schemaType, SchemaRef:  schemaRef,
 			}
 		}
 	}
@@ -285,7 +285,7 @@ func parseRequestBody(value any) *RequestBody {
 		media := object(content[mediaType])
 		schemaType, schemaRef := schemaSummary(media["schema"])
 		result.Content = append(result.Content, MediaSchema{
-			MediaType: safeText(mediaType, 128),
+			MediaType:  safeText(mediaType, 128),
 			SchemaType: schemaType,
 			SchemaRef: schemaRef,
 		})
