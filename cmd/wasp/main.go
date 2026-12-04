@@ -15,6 +15,7 @@ import (
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/checks"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/findings"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/openapi"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/scope"
@@ -114,6 +115,8 @@ func run(args []string) error {
 		return runOpenAPI(args[1:])
 	case "active":
 		return runActive(args[1:])
+	case "findings":
+		return runFindings(args[1:])
 	case "request":
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
@@ -182,6 +185,7 @@ func runActive(args []string) error {
 	ownerEnv := fs.String("owner-token-env", "", "environment variable containing the owner Bearer token")
 	otherEnv := fs.String("other-token-env", "", "environment variable containing the other identity Bearer token")
 	evidenceDir := fs.String("evidence-dir", ".wasp/evidence", "directory for redacted response metadata")
+	findingsDir := fs.String("findings-dir", ".wasp/findings", "directory for finding snapshots")
 	confirmed := fs.Bool("confirm-authorized-lab", false, "acknowledge that this exact target is an authorised lab")
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
@@ -258,9 +262,119 @@ func runActive(args []string) error {
 	}
 	fmt.Printf("Outcome: %s\n%s\n", comparison.Outcome, comparison.Explanation)
 	if comparison.Candidate {
+		candidate, err := findings.NewCandidate(
+			"api.authz.object_access",
+			"Potential cross-identity object access",
+			"medium",
+			"low",
+			"Both identities received matching successful, non-empty representations for the supplied object URL. Confirm that the object belongs exclusively to the owner identity and is not intentionally shared. This is a review candidate, not a confirmed vulnerability.",
+			"GET",
+			*targetURL,
+			ownerRef,
+			time.Now(),
+		)
+		if err != nil {
+			return fmt.Errorf("prepare finding candidate: %w", err)
+		}
+		stored, err := (findings.Store{Directory: *findingsDir}).Observe(candidate)
+		if err != nil {
+			return fmt.Errorf("store finding candidate: %w", err)
+		}
+		otherCandidate, err := findings.NewCandidate(
+			"api.authz.object_access",
+			"Potential cross-identity object access",
+			"medium",
+			"low",
+			"Both identities received matching successful, non-empty representations for the supplied object URL. Confirm that the object belongs exclusively to the owner identity and is not intentionally shared. This is a review candidate, not a confirmed vulnerability.",
+			"GET",
+			*targetURL,
+			otherRef,
+			time.Now(),
+		)
+		if err != nil {
+			return fmt.Errorf("prepare second finding observation: %w", err)
+		}
+		stored, err = (findings.Store{Directory: *findingsDir}).Observe(otherCandidate)
+		if err != nil {
+			return fmt.Errorf("merge second finding observation: %w", err)
+		}
+		fmt.Printf("Finding: %s (%s)\n", stored.ID, stored.Status)
 		fmt.Println("Finding status: candidate (manual validation required; not a confirmed vulnerability)")
 	}
 	return nil
+}
+
+
+func runFindings(args []string) error {
+	if len(args) == 0 {
+		return fmt.Errorf("expected: wasp findings list|show|transition")
+	}
+	switch args[0] {
+	case "list":
+		fs := flag.NewFlagSet("findings list", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		directory := fs.String("dir", ".wasp/findings", "finding store directory")
+		status := fs.String("status", "", "optional status filter")
+		if err := fs.Parse(args[1:]); err != nil { return err }
+		if fs.NArg() != 0 { return fmt.Errorf("findings list accepts no positional arguments") }
+		if *status != "" && *status != string(findings.StatusCandidate) &&
+			*status != string(findings.StatusValidated) && *status != string(findings.StatusFalsePositive) {
+			return fmt.Errorf("invalid finding status filter")
+		}
+		items, err := (findings.Store{Directory: *directory}).List()
+		if err != nil { return fmt.Errorf("list findings: %w", err) }
+		if *status != "" {
+			filtered := items[:0]
+			for _, item := range items { if string(item.Status) == *status { filtered = append(filtered, item) } }
+			items = filtered
+		}
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(items)
+	case "show":
+		fs := flag.NewFlagSet("findings show", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		directory := fs.String("dir", ".wasp/findings", "finding store directory")
+		if err := fs.Parse(args[1:]); err != nil { return err }
+		if fs.NArg() != 1 { return fmt.Errorf("expected: wasp findings show [--dir <directory>] <finding-id>") }
+		item, err := (findings.Store{Directory: *directory}).Read(fs.Arg(0))
+		if err != nil { return fmt.Errorf("read finding: %w", err) }
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(item)
+	case "transition":
+		fs := flag.NewFlagSet("findings transition", flag.ContinueOnError)
+		fs.SetOutput(os.Stderr)
+		directory := fs.String("dir", ".wasp/findings", "finding store directory")
+		evidenceDir := fs.String("evidence-dir", ".wasp/evidence", "evidence store directory")
+		id := fs.String("id", "", "finding ID")
+		status := fs.String("status", "", "validated or false_positive")
+		evidenceRef := fs.String("evidence-ref", "", "independent evidence reference")
+		confirmed := fs.Bool("confirm-manual-review", false, "confirm manual review of the evidence and finding")
+		if err := fs.Parse(args[1:]); err != nil { return err }
+		if fs.NArg() != 0 || *id == "" || *evidenceRef == "" || !*confirmed {
+			return fmt.Errorf("finding ID, evidence reference, and --confirm-manual-review are required")
+		}
+		var next findings.Status
+		switch *status {
+		case string(findings.StatusValidated): next = findings.StatusValidated
+		case string(findings.StatusFalsePositive): next = findings.StatusFalsePositive
+		default: return fmt.Errorf("status must be validated or false_positive")
+		}
+		if _, err := (evidence.Store{Directory: *evidenceDir}).Read(*evidenceRef); err != nil {
+			return fmt.Errorf("validation evidence reference is unavailable or invalid")
+		}
+		store := findings.Store{Directory: *directory}
+		current, err := store.Read(*id)
+		if err != nil { return fmt.Errorf("read finding: %w", err) }
+		updated, err := findings.Transition(current, next, *evidenceRef, time.Now())
+		if err != nil { return err }
+		if _, err := store.Write(updated); err != nil { return fmt.Errorf("save finding transition: %w", err) }
+		fmt.Printf("Finding %s status: %s\n", updated.ID, updated.Status)
+		return nil
+	default:
+		return fmt.Errorf("expected: wasp findings list|show|transition")
+	}
 }
 
 func validEnvironmentName(value string) bool {
@@ -347,6 +461,7 @@ Usage:
   wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
   wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]
   wasp active compare-object --scope <file> --url <url> --owner-token-env <name> --other-token-env <name> --confirm-authorized-lab
+  wasp findings list|show|transition
   wasp --help
 
 Scope validation is offline and sends no network traffic.
@@ -357,5 +472,7 @@ endpoint/security metadata, and emits conservative candidates without resolving 
 The active compare-object command requires active-enabled scope, explicit lab acknowledgement,
 two distinct Bearer-token environment variables, and one operator-supplied object URL.
 It performs at most two sequential GET requests through the scope-enforcing client; it never
-persists credentials, response bodies, or body fingerprints.`)
+persists credentials, response bodies, or body fingerprints.
+Finding candidates are stored as redacted, append-only snapshots. Use findings list/show to inspect them;
+manual status transitions require a separate evidence reference and explicit confirmation.`)
 }
