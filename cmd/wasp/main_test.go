@@ -184,7 +184,7 @@ targets:
   methods: [GET]
   excluded_paths: []
 network:
-  allow_private_cidrs: ["127.0.0.0/8"]
+  allow_private_cidrs: ["127.0.0.0/8", "::1/128"]
   deny_cidrs: ["169.254.0.0/16"]
 limits:
   max_requests: 2
