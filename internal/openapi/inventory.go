@@ -254,7 +254,7 @@ func parseParameters(groups ...any) ([]Parameter, error) {
 			required := boolValue(parameter["required"]) || location == "path"
 			byIdentity[identity] = Parameter{
 				Name: name, In: location, Required: required,
-				SchemaType: schemaType, SchemaRef: schemaRef,
+				SchemaType: schemaType, SchemaRef:  schemaRef,
 			}
 		}
 	}
