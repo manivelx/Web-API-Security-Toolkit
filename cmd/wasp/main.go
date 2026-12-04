@@ -6,12 +6,14 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/checks"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/config"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/evidence"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/openapi"
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/scope"
 )
 
@@ -77,6 +79,8 @@ func run(args []string) error {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(record)
+	case "openapi":
+		return runOpenAPI(args[1:])
 	case "request":
 		fs := flag.NewFlagSet("request", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
@@ -134,6 +138,67 @@ func run(args []string) error {
 	}
 }
 
+func runOpenAPI(args []string) error {
+	if len(args) == 0 || args[0] != "inventory" {
+		return fmt.Errorf("expected: wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]")
+	}
+	fs := flag.NewFlagSet("openapi inventory", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	specPath := fs.String("file", "", "path to a local OpenAPI 3.x YAML/JSON file")
+	outputPath := fs.String("out", "", "optional output JSON path (must not already exist)")
+	if err := fs.Parse(args[1:]); err != nil {
+		return err
+	}
+	if *specPath == "" || fs.NArg() != 0 {
+		return fmt.Errorf("expected: wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]")
+	}
+	data, err := os.ReadFile(*specPath)
+	if err != nil {
+		return fmt.Errorf("read OpenAPI specification: %w", err)
+	}
+	inventory, err := openapi.Parse(data)
+	if err != nil {
+		return err
+	}
+	encoded, err := json.MarshalIndent(inventory, "", "  ")
+	if err != nil {
+		return fmt.Errorf("encode OpenAPI inventory: %w", err)
+	}
+	encoded = append(encoded, '\n')
+	if *outputPath == "" {
+		_, err = os.Stdout.Write(encoded)
+		return err
+	}
+
+	directory := filepath.Dir(*outputPath)
+	if directory != "." {
+		if err := os.MkdirAll(directory, 0700); err != nil {
+			return fmt.Errorf("create inventory directory: %w", err)
+		}
+	}
+	file, err := os.OpenFile(*outputPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return fmt.Errorf("create inventory file: %w", err)
+	}
+	writeErr := func() error {
+		if _, err := file.Write(encoded); err != nil {
+			return err
+		}
+		return file.Sync()
+	}()
+	closeErr := file.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(*outputPath)
+		if writeErr != nil {
+			return fmt.Errorf("write inventory file: %w", writeErr)
+		}
+		return fmt.Errorf("close inventory file: %w", closeErr)
+	}
+	fmt.Printf("OpenAPI inventory: %d operations, %d candidates\nOutput: %s\n",
+		inventory.EndpointCount, len(inventory.Findings), *outputPath)
+	return nil
+}
+
 func printUsage() {
 	fmt.Println(`wasp — Web & API Security Toolkit
 
@@ -142,9 +207,12 @@ Usage:
   wasp scope validate --scope <file>
   wasp evidence show [--dir <directory>] <reference>
   wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
+  wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]
   wasp --help
 
 Scope validation is offline and sends no network traffic.
 The request command sends one bounded GET or HEAD request through the
-scope-enforcing client, saves redacted metadata (never the body), and runs passive response-header, body-signature, and TLS metadata checks when enabled. It performs no active probes.`)
+scope-enforcing client, saves redacted metadata (never the body), and runs passive response-header, body-signature, and TLS metadata checks when enabled. It performs no active probes.
+The OpenAPI inventory command parses a local 3.x specification offline, records
+endpoint/security metadata, and emits conservative candidates without resolving external references.`)
 }
