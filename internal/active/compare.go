@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 var ErrIdenticalCredentials = errors.New("the two identities must use different credentials")
@@ -20,7 +21,7 @@ type Observation struct {
 	StatusCode int
 	BodySize   int64
 	Header     http.Header
-	TLS        *netx.Response
+	TLS        *tlsmeta.Metadata
 	fingerprint [32]byte
 }
 
@@ -100,7 +101,7 @@ func observe(response *netx.Response) Observation {
 		StatusCode: response.StatusCode,
 		BodySize: int64(len(body)),
 		Header: response.Header.Clone(),
-		TLS: response,
+		TLS: response.TLS,
 		fingerprint: fingerprint,
 	}
 }
