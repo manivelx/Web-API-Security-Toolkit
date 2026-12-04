@@ -408,7 +408,7 @@ func runFindings(args []string) error {
 			}
 			return fmt.Errorf("close report file: %w", closeErr)
 		}
-		fmt.Printf("Findings report: %s (%d finding(s), %s)\\n", *outputPath, len(items), *format)
+		fmt.Printf("Findings report: %s (%d finding(s), %s)\n", *outputPath, len(items), *format)
 		return nil
 	case "transition":
 		fs := flag.NewFlagSet("findings transition", flag.ContinueOnError)
