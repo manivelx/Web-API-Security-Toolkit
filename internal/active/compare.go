@@ -100,7 +100,7 @@ func observe(response *netx.Response) Observation {
 	}
 	response.Body = nil
 	return Observation{
-		StatusCode: response.StatusCode,
+		StatusCode:  response.StatusCode,
 		BodySize:    int64(len(body)),
 		Header:      response.Header.Clone(),
 		TLS:         response.TLS,
