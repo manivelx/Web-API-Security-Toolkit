@@ -87,10 +87,12 @@ Design: [docs/implementation/PHASE-3-PASSIVE-CHECKS.md](docs/implementation/PHAS
 
 ## Phase 4 — OpenAPI inventory and passive API review
 
-- [ ] Import OpenAPI specifications.
-- [ ] Inventory endpoints, methods, parameters, schemas, and declared security requirements.
-- [ ] Identify potential sensitive operations and missing security declarations as candidates.
-- [ ] Map candidate checks to OWASP API Security Top 10 (2023) and CWE where appropriate.
+Design: [docs/implementation/PHASE-4-OPENAPI-INVENTORY.md](docs/implementation/PHASE-4-OPENAPI-INVENTORY.md)
+
+- [x] Import local OpenAPI 3.0, 3.1, and 3.2 YAML/JSON specifications without network reference resolution.
+- [x] Inventory paths, operations, parameters, shallow schema references, request bodies, responses, and effective security requirements.
+- [x] Identify sensitive-looking and state-changing operations without effective security as low-confidence candidates.
+- [ ] Map candidate checks to OWASP API Security Top 10 and CWE identifiers where appropriate.
 
 ## Phase 5 — Opt-in active lab checks
 
