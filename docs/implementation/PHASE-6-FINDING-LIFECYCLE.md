@@ -1,6 +1,6 @@
 # Phase 6 — Finding Lifecycle and Reports
 
-**Status:** Initial finding model implemented; persistence, CLI management, and report generation remain in progress  
+**Status:** Phase 6A finding identity and lifecycle model implemented and CI-validated on Linux, Windows, and macOS; persistence, CLI management, and report generation remain in progress  
 **Branch:** `development`
 
 ## Goal
