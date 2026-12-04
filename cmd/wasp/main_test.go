@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -328,5 +329,19 @@ mode:
 	missingCredentials := append(append([]string{}, baseArgs...), "--url", "http://localhost:3000/api/item/7")
 	if err := run(missingCredentials); err == nil || !strings.Contains(err.Error(), "non-empty credentials") {
 		t.Fatalf("missing credentials should be rejected before network activity, got %v", err)
+	}
+}
+
+
+func TestResolvedCommitPrefersExplicitAndUsesBuildRevisionFallback(t *testing.T) {
+	settings := []debug.BuildSetting{{Key: "vcs.revision", Value: "1234567890abcdef1234567890abcdef12345678"}}
+	if got := resolvedCommit("abcdef0123456789", settings); got != "abcdef012345" {
+		t.Fatalf("explicit commit should be shortened: %q", got)
+	}
+	if got := resolvedCommit("unknown", settings); got != "1234567890ab" {
+		t.Fatalf("expected embedded VCS revision fallback, got %q", got)
+	}
+	if got := resolvedCommit("unknown", nil); got != "unknown" {
+		t.Fatalf("missing build metadata should remain unknown, got %q", got)
 	}
 }
