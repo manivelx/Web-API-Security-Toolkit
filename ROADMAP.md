@@ -140,8 +140,12 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 
 ## Phase 7 — Lab integration and release
 
-- [ ] Add local OWASP Juice Shop and crAPI lab setup.
+Research/preparation: [Local Juice Shop BOLA demonstration](docs/labs/JUICE-SHOP-BOLA-REPRODUCTION.md)
+
+- [ ] Add reproducible local OWASP Juice Shop and crAPI lab setup.
+- [ ] Execute the two-identity Juice Shop basket BOLA comparison against the operator's local instance.
 - [ ] Add integration tests for expected findings and expected absences.
+- [ ] Retest after remediation and record the expected denial.
 - [ ] Publish a demo proving scope rejection, redaction, validation, and remediation reporting.
 - [ ] Document false positives and limitations.
 
