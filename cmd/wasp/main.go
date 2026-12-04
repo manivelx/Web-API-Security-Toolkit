@@ -305,7 +305,6 @@ func runActive(args []string) error {
 	return nil
 }
 
-
 func runFindings(args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("expected: wasp findings list|show|transition")
@@ -316,17 +315,27 @@ func runFindings(args []string) error {
 		fs.SetOutput(os.Stderr)
 		directory := fs.String("dir", ".wasp/findings", "finding store directory")
 		status := fs.String("status", "", "optional status filter")
-		if err := fs.Parse(args[1:]); err != nil { return err }
-		if fs.NArg() != 0 { return fmt.Errorf("findings list accepts no positional arguments") }
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() != 0 {
+			return fmt.Errorf("findings list accepts no positional arguments")
+		}
 		if *status != "" && *status != string(findings.StatusCandidate) &&
 			*status != string(findings.StatusValidated) && *status != string(findings.StatusFalsePositive) {
 			return fmt.Errorf("invalid finding status filter")
 		}
 		items, err := (findings.Store{Directory: *directory}).List()
-		if err != nil { return fmt.Errorf("list findings: %w", err) }
+		if err != nil {
+			return fmt.Errorf("list findings: %w", err)
+		}
 		if *status != "" {
 			filtered := items[:0]
-			for _, item := range items { if string(item.Status) == *status { filtered = append(filtered, item) } }
+			for _, item := range items {
+				if string(item.Status) == *status {
+					filtered = append(filtered, item)
+				}
+			}
 			items = filtered
 		}
 		encoder := json.NewEncoder(os.Stdout)
@@ -336,10 +345,16 @@ func runFindings(args []string) error {
 		fs := flag.NewFlagSet("findings show", flag.ContinueOnError)
 		fs.SetOutput(os.Stderr)
 		directory := fs.String("dir", ".wasp/findings", "finding store directory")
-		if err := fs.Parse(args[1:]); err != nil { return err }
-		if fs.NArg() != 1 { return fmt.Errorf("expected: wasp findings show [--dir <directory>] <finding-id>") }
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
+		if fs.NArg() != 1 {
+			return fmt.Errorf("expected: wasp findings show [--dir <directory>] <finding-id>")
+		}
 		item, err := (findings.Store{Directory: *directory}).Read(fs.Arg(0))
-		if err != nil { return fmt.Errorf("read finding: %w", err) }
+		if err != nil {
+			return fmt.Errorf("read finding: %w", err)
+		}
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		return encoder.Encode(item)
@@ -352,14 +367,18 @@ func runFindings(args []string) error {
 		status := fs.String("status", "", "validated or false_positive")
 		evidenceRef := fs.String("evidence-ref", "", "independent evidence reference")
 		confirmed := fs.Bool("confirm-manual-review", false, "confirm manual review of the evidence and finding")
-		if err := fs.Parse(args[1:]); err != nil { return err }
+		if err := fs.Parse(args[1:]); err != nil {
+			return err
+		}
 		if fs.NArg() != 0 || *id == "" || *evidenceRef == "" || !*confirmed {
 			return fmt.Errorf("finding ID, evidence reference, and --confirm-manual-review are required")
 		}
 		var next findings.Status
 		switch *status {
-		case string(findings.StatusValidated): next = findings.StatusValidated
-		case string(findings.StatusFalsePositive): next = findings.StatusFalsePositive
+		case string(findings.StatusValidated):
+			next = findings.StatusValidated
+		case string(findings.StatusFalsePositive):
+			next = findings.StatusFalsePositive
 		default: return fmt.Errorf("status must be validated or false_positive")
 		}
 		if _, err := (evidence.Store{Directory: *evidenceDir}).Read(*evidenceRef); err != nil {
@@ -367,10 +386,16 @@ func runFindings(args []string) error {
 		}
 		store := findings.Store{Directory: *directory}
 		current, err := store.Read(*id)
-		if err != nil { return fmt.Errorf("read finding: %w", err) }
+		if err != nil {
+			return fmt.Errorf("read finding: %w", err)
+		}
 		updated, err := findings.Transition(current, next, *evidenceRef, time.Now())
-		if err != nil { return err }
-		if _, err := store.Write(updated); err != nil { return fmt.Errorf("save finding transition: %w", err) }
+		if err != nil {
+			return err
+		}
+		if _, err := store.Write(updated); err != nil {
+			return fmt.Errorf("save finding transition: %w", err)
+		}
 		fmt.Printf("Finding %s status: %s\n", updated.ID, updated.Status)
 		return nil
 	default:
