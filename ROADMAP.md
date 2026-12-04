@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented on `development`; full validation of the latest OpenAPI changes is pending. Keep `main` unchanged.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and Phase 4 initial OpenAPI inventory are implemented on `development`; cross-platform validation of the OpenAPI inventory and CLI integration tests is pending. Keep `main` unchanged.
 
 ## Project objective
 
