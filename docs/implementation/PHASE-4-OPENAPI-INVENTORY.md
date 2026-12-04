@@ -36,7 +36,7 @@ Candidates are low-confidence review prompts, not confirmed authorization vulner
 ## CLI
 
 ```text
-wasp openapi inventory --file ./openapi.yaml
+wasp openapi inventory --file ./configs/openapi.example.yaml
 wasp openapi inventory --file ./openapi.yaml --out ./.wasp/openapi/inventory.json
 ```
 
