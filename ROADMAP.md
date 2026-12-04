@@ -2,7 +2,7 @@
 
 **Priority:** Active development  
 **Branch:** `development` (keep `main` unchanged until reviewed PR)  
-**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. CI passes on Linux, Windows, and macOS; Linux race tests and cross-compilation for supported desktop targets pass.
+**Status:** Phase 0 documented; Phase 1 transport/policy and Phase 2 evidence work implemented. Phase 3 TLS metadata and passive checks are implemented on `development`; full validation is pending. Keep `main` unchanged.
 
 ## Project objective
 
