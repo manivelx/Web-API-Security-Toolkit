@@ -168,20 +168,19 @@ func TestStoreRejectsTamperedRecordAndUnsafeReference(t *testing.T) {
 	}
 }
 
-
 func TestStoreRoundTripsTLSMetadataWithoutRawCertificate(t *testing.T) {
 	metadata := &tlsmeta.Metadata{
 		Version:            "TLS 1.3",
 		CipherSuite:        "TLS_AES_128_GCM_SHA256",
 		NegotiatedProtocol: "h2",
 		PeerCertificate: &tlsmeta.Certificate{
-			SHA256Fingerprint:   strings.Repeat("a", 64),
-			NotBefore:           "2026-12-01T00:00:00Z",
-			NotAfter:            "2027-12-01T00:00:00Z",
-			DNSNameCount:        2,
-			IPAddressCount:      1,
-			SignatureAlgorithm:  "SHA256-RSA",
-			Verified:             true,
+			SHA256Fingerprint:  strings.Repeat("a", 64),
+			NotBefore:          "2026-12-01T00:00:00Z",
+			NotAfter:           "2027-12-01T00:00:00Z",
+			DNSNameCount:       2,
+			IPAddressCount:     1,
+			SignatureAlgorithm: "SHA256-RSA",
+			Verified:           true,
 		},
 	}
 	record, err := NewRecordWithTLS("GET", "https://example.test/", 200, nil, 32, metadata, time.Unix(1, 0))
