@@ -2,6 +2,7 @@ package openapi
 
 import (
 	"os"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
