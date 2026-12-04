@@ -101,7 +101,6 @@ func TestEvidenceShowRejectsUnknownReference(t *testing.T) {
 	}
 }
 
-
 func TestRunOpenAPIWritesPrivateInventoryWithoutOverwriting(t *testing.T) {
 	directory := t.TempDir()
 	specPath := filepath.Join(directory, "spec.yaml")
