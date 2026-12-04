@@ -540,7 +540,7 @@ Usage:
   wasp request --scope <file> [--method GET|HEAD] [--evidence-dir <dir>] <url>
   wasp openapi inventory --file <spec.yaml> [--out <inventory.json>]
   wasp active compare-object --scope <file> --url <url> --owner-token-env <name> --other-token-env <name> --confirm-authorized-lab
-  wasp findings list|show|transition
+  wasp findings list|show|transition|report [--format markdown|json] [--out <file>]
   wasp --help
 
 Scope validation is offline and sends no network traffic.
