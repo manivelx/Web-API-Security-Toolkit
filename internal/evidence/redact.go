@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 var (
@@ -36,6 +38,7 @@ type Record struct {
 	StatusCode       int                 `json:"status_code"`
 	ResponseHeaders  map[string][]string `json:"response_headers"`
 	ResponseBodySize int64               `json:"response_body_size"`
+	TLS              *tlsmeta.Metadata   `json:"tls,omitempty"`
 }
 
 type recordPayload struct {
@@ -47,9 +50,15 @@ type recordPayload struct {
 	ResponseBodySize int64               `json:"response_body_size"`
 }
 
-// NewRecord constructs a redacted metadata record. The body itself is never
-// accepted, copied, hashed, or persisted; callers supply only its byte count.
+// NewRecord constructs a redacted metadata record without TLS details. The
+// body itself is never accepted, copied, hashed, or persisted.
 func NewRecord(method, rawURL string, statusCode int, headers http.Header, bodySize int64, capturedAt time.Time) (Record, error) {
+	return NewRecordWithTLS(method, rawURL, statusCode, headers, bodySize, nil, capturedAt)
+}
+
+// NewRecordWithTLS adds a detached, privacy-conscious TLS metadata snapshot to
+// the evidence payload. Raw certificates and response bodies are never stored.
+func NewRecordWithTLS(method, rawURL string, statusCode int, headers http.Header, bodySize int64, tlsMetadata *tlsmeta.Metadata, capturedAt time.Time) (Record, error) {
 	method = strings.ToUpper(strings.TrimSpace(method))
 	if method == "" || strings.ContainsAny(method, " \t\r\n") || statusCode < 100 || statusCode > 599 || bodySize < 0 {
 		return Record{}, ErrInvalidRecord
@@ -66,6 +75,7 @@ func NewRecord(method, rawURL string, statusCode int, headers http.Header, bodyS
 		StatusCode:       statusCode,
 		ResponseHeaders:  RedactHeaders(headers),
 		ResponseBodySize: bodySize,
+		TLS:              tlsmeta.Clone(tlsMetadata),
 	}
 	id, err := recordID(payload)
 	if err != nil {
@@ -79,6 +89,7 @@ func NewRecord(method, rawURL string, statusCode int, headers http.Header, bodyS
 		StatusCode:       payload.StatusCode,
 		ResponseHeaders:  payload.ResponseHeaders,
 		ResponseBodySize: payload.ResponseBodySize,
+		TLS:              tlsmeta.Clone(payload.TLS),
 	}, nil
 }
 
@@ -248,12 +259,13 @@ func validateRecord(record Record) error {
 	if err != nil {
 		return ErrInvalidRecord
 	}
-	sanitised, err := NewRecord(
+	sanitised, err := NewRecordWithTLS(
 		record.Method,
 		record.URL,
 		record.StatusCode,
 		http.Header(record.ResponseHeaders),
 		record.ResponseBodySize,
+		record.TLS,
 		capturedAt,
 	)
 	if err != nil || sanitised.ID != record.ID {
