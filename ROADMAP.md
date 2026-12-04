@@ -126,8 +126,8 @@ Design: [docs/implementation/PHASE-6-FINDING-LIFECYCLE.md](docs/implementation/P
 
 ### 6B — Persistence
 
-- [ ] Add owner-only finding storage with read/write validation.
-- [ ] Preserve status and evidence history across repeated observations.
+- [x] Add append-only owner-only finding snapshots with bounded read/write validation.
+- [x] Preserve status and evidence history across repeated observations without downgrading manual states.
 
 ### 6C — CLI lifecycle and reports
 
