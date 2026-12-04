@@ -113,6 +113,11 @@ paths:
 	if len(inventory.Findings) != 1 || inventory.Findings[0].CheckID != "api.sensitive_operation.security_missing" {
 		t.Fatalf("expected missing-security candidate, got %#v", inventory.Findings)
 	}
+	if len(inventory.Findings[0].Mappings) != 3 ||
+		inventory.Findings[0].Mappings[0].ID != "API5:2023" ||
+		inventory.Findings[0].Mappings[1].ID != "CWE-862" {
+		t.Fatalf("expected OWASP API5 and CWE authorization mappings, got %#v", inventory.Findings[0].Mappings)
+	}
 	firstID := inventory.Findings[0].ID
 	again, err := Parse(spec)
 	if err != nil {
