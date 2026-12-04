@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/manivelx/Web-API-Security-Toolkit/internal/tlsmeta"
 )
 
 func TestAnalyzeHTTPResponseFindingsHaveEvidenceReferences(t *testing.T) {
@@ -143,4 +146,70 @@ func hasFinding(findings []Finding, checkID string) bool {
 		}
 	}
 	return false
+}
+
+
+func TestAnalyzeTLSReportsDeprecatedProtocolAndCertificateProblems(t *testing.T) {
+	now := time.Now().UTC()
+	metadata := &tlsmeta.Metadata{
+		Version: "TLS 1.1",
+		PeerCertificate: &tlsmeta.Certificate{
+			NotBefore:          now.Add(-48 * time.Hour).Format(time.RFC3339Nano),
+			NotAfter:           now.Add(-time.Hour).Format(time.RFC3339Nano),
+			Verified:            false,
+			SHA256Fingerprint:   strings.Repeat("a", 64),
+			SignatureAlgorithm:  "SHA256-RSA",
+		},
+	}
+	findings := AnalyzeTLS(metadata, "tls-evidence")
+	for _, checkID := range []string{
+		"tls.protocol.deprecated",
+		"tls.certificate.unverified",
+		"tls.certificate.expired",
+	} {
+		if !hasFinding(findings, checkID) {
+			t.Fatalf("expected %s, got %+v", checkID, findings)
+		}
+	}
+	for _, finding := range findings {
+		if finding.EvidenceRef != "tls-evidence" || finding.ID == "" || finding.Description == "" {
+			t.Fatalf("TLS finding is missing evidence/remediation metadata: %+v", finding)
+		}
+	}
+}
+
+func TestAnalyzeTLSReportsCertificateExpiringSoon(t *testing.T) {
+	now := time.Now().UTC()
+	metadata := &tlsmeta.Metadata{
+		Version: "TLS 1.3",
+		PeerCertificate: &tlsmeta.Certificate{
+			NotBefore: now.Add(-24 * time.Hour).Format(time.RFC3339Nano),
+			NotAfter:  now.Add(10 * 24 * time.Hour).Format(time.RFC3339Nano),
+			Verified:  true,
+		},
+	}
+	if findings := AnalyzeTLS(metadata, "tls-expiry-evidence"); !hasFinding(findings, "tls.certificate.expiring_soon") {
+		t.Fatalf("expected certificate expiry warning, got %+v", findings)
+	}
+}
+
+func TestAnalyzeTLSIgnoresModernValidCertificateAndRequiresEvidence(t *testing.T) {
+	now := time.Now().UTC()
+	metadata := &tlsmeta.Metadata{
+		Version: "TLS 1.3",
+		PeerCertificate: &tlsmeta.Certificate{
+			NotBefore: now.Add(-24 * time.Hour).Format(time.RFC3339Nano),
+			NotAfter:  now.Add(180 * 24 * time.Hour).Format(time.RFC3339Nano),
+			Verified:  true,
+		},
+	}
+	if findings := AnalyzeTLS(metadata, "tls-good-evidence"); len(findings) != 0 {
+		t.Fatalf("modern TLS with a valid certificate produced findings: %+v", findings)
+	}
+	if findings := AnalyzeTLS(metadata, ""); findings != nil {
+		t.Fatalf("findings without an evidence reference must be suppressed: %+v", findings)
+	}
+	if findings := AnalyzeTLS(nil, "tls-evidence"); findings != nil {
+		t.Fatalf("nil TLS metadata should produce no findings: %+v", findings)
+	}
 }
