@@ -105,7 +105,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		record, err := evidence.NewRecord(*method, fs.Arg(0), result.StatusCode, result.Header, int64(len(result.Body)), time.Now())
+		record, err := evidence.NewRecordWithTLS(*method, fs.Arg(0), result.StatusCode, result.Header, int64(len(result.Body)), result.TLS, time.Now())
 		if err != nil {
 			return fmt.Errorf("prepare redacted evidence: %w", err)
 		}
@@ -117,6 +117,7 @@ func run(args []string) error {
 		if cfg.Mode.Passive {
 			findings := checks.Analyze(fs.Arg(0), result.Header, ref)
 			findings = append(findings, checks.AnalyzeBody(result.Body, result.Header.Get("Content-Type"), ref)...)
+			findings = append(findings, checks.AnalyzeTLS(result.TLS, ref)...)
 			if len(findings) == 0 {
 				fmt.Println("Passive checks: no candidates")
 			} else {
