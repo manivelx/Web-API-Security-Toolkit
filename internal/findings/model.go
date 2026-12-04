@@ -70,9 +70,7 @@ func NewCandidate(checkID, title, severity, confidence, description, method, tar
 	if safeTarget == "[invalid-url]" {
 		return Finding{}, ErrInvalidFinding
 	}
-	keyInput := strings.Join([]string{checkID, method, safeTarget}, "\x00")
-	sum := sha256.Sum256([]byte(keyInput))
-	key := hex.EncodeToString(sum[:])
+	key := makeDedupKey(checkID, method, safeTarget)
 	return Finding{
 		ID: "WASP-" + key[:16],
 		DedupKey: key,
@@ -132,9 +130,15 @@ func Transition(finding Finding, next Status, evidenceRef string, at time.Time) 
 	}
 	updated := finding
 	updated.Status = next
+	evidenceRef = strings.ToLower(evidenceRef)
+	found := false
+	for _, ref := range updated.EvidenceRefs {
+		if ref == evidenceRef { found = true; break }
+	}
+	if !found { updated.EvidenceRefs = append(updated.EvidenceRefs, evidenceRef) }
 	updated.Validation = &Validation{
 		Status: next,
-		EvidenceRef: strings.ToLower(evidenceRef),
+		EvidenceRef: evidenceRef,
 		RecordedAt: at.Format(time.RFC3339Nano),
 	}
 	return updated, nil
@@ -151,6 +155,7 @@ func validate(f Finding) error {
 	if _, err := time.Parse(time.RFC3339Nano, f.FirstSeen); err != nil { return ErrInvalidFinding }
 	if _, err := time.Parse(time.RFC3339Nano, f.LastSeen); err != nil { return ErrInvalidFinding }
 	for _, ref := range f.EvidenceRefs { if !validEvidenceRef(ref) { return ErrInvalidFinding } }
+	if f.DedupKey != makeDedupKey(f.CheckID, f.Method, f.Target) || f.ID != "WASP-"+f.DedupKey[:16] { return ErrInvalidFinding }
 	if f.Status == StatusCandidate && f.Validation != nil { return ErrInvalidFinding }
 	if f.Status != StatusCandidate {
 		if f.Validation == nil || f.Validation.Status != f.Status || !validEvidenceRef(f.Validation.EvidenceRef) {
@@ -159,6 +164,11 @@ func validate(f Finding) error {
 		if _, err := time.Parse(time.RFC3339Nano, f.Validation.RecordedAt); err != nil { return ErrInvalidFinding }
 	}
 	return nil
+}
+
+func makeDedupKey(checkID, method, target string) string {
+	sum := sha256.Sum256([]byte(strings.Join([]string{checkID, method, target}, "\x00")))
+	return hex.EncodeToString(sum[:])
 }
 
 func validEvidenceRef(ref string) bool {
