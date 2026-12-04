@@ -48,6 +48,7 @@ type recordPayload struct {
 	StatusCode       int                 `json:"status_code"`
 	ResponseHeaders  map[string][]string `json:"response_headers"`
 	ResponseBodySize int64               `json:"response_body_size"`
+	TLS              *tlsmeta.Metadata   `json:"tls,omitempty"`
 }
 
 // NewRecord constructs a redacted metadata record without TLS details. The
