@@ -1,6 +1,6 @@
 # Phase 3 — Passive Web Assessment
 
-**Status:** Passive response-header, cookie, and TLS metadata checks implemented. Latest TLS changes are committed to `development`; full local and cross-platform CI validation is pending.
+**Status:** Passive response-header, cookie, and TLS metadata checks implemented and CI-validated on Linux, Windows, and macOS. Linux race tests and supported desktop cross-compilation pass.
 
 ## Implemented checks
 
