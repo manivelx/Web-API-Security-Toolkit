@@ -2,6 +2,7 @@ package netx
 
 import (
 	"context"
+	"crypto/x509"
 	"fmt"
 	"net"
 	"net/http"
@@ -276,5 +277,86 @@ func TestDoFallsBackAcrossValidatedDualStackAnswers(t *testing.T) {
 	}
 	if string(got.Body) != "dual-stack-ok" {
 		t.Fatalf("unexpected body: %q", got.Body)
+	}
+}
+
+
+func TestDoCapturesVerifiedTLSMetadata(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("secure"))
+	}))
+	defer server.Close()
+
+	_, portText, err := net.SplitHostPort(server.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var port int
+	if _, err := fmt.Sscanf(portText, "%d", &port); err != nil {
+		t.Fatal(err)
+	}
+
+	yaml := fmt.Sprintf(`version: 1
+assessment:
+  id: local-tls-test
+  authorization: "Local httptest TLS server"
+targets:
+  hosts: [localhost]
+  schemes: [https]
+  ports: [%d]
+  methods: [GET, HEAD]
+  excluded_paths: []
+network:
+  allow_private_cidrs: ["127.0.0.0/8", "::1/128"]
+  deny_cidrs: ["169.254.0.0/16"]
+limits:
+  max_requests: 3
+  requests_per_second: 100
+  burst: 100
+  request_timeout: 2s
+  total_timeout: 10s
+  max_response_bytes: 1024
+  max_redirects: 1
+mode:
+  passive: true
+  active: false
+  allow_state_changing: false
+`, port)
+	cfg, err := config.ParseScope([]byte(yaml))
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, err := scope.New(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resolver := &staticResolver{ips: []netip.Addr{parseIP(t, "127.0.0.1")}}
+	client, err := New(policy, cfg.Limits, resolver)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(server.Certificate())
+	transport := client.http.Transport.(*http.Transport)
+	transport.TLSClientConfig.RootCAs = roots
+
+	got, err := client.Do(context.Background(), "GET", fmt.Sprintf("https://localhost:%d/", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.TLS == nil {
+		t.Fatal("TLS response metadata was not captured")
+	}
+	if got.TLS.Version != "TLS 1.2" && got.TLS.Version != "TLS 1.3" {
+		t.Fatalf("unexpected negotiated TLS version: %q", got.TLS.Version)
+	}
+	if got.TLS.CipherSuite == "" || got.TLS.PeerCertificate == nil {
+		t.Fatalf("TLS cipher/certificate metadata missing: %#v", got.TLS)
+	}
+	if !got.TLS.PeerCertificate.Verified {
+		t.Fatalf("test certificate should be verified: %#v", got.TLS.PeerCertificate)
+	}
+	if len(got.TLS.PeerCertificate.SHA256Fingerprint) != 64 {
+		t.Fatalf("unexpected certificate fingerprint: %#v", got.TLS.PeerCertificate)
 	}
 }
