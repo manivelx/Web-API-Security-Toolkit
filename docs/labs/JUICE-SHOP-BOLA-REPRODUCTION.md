@@ -30,6 +30,8 @@ Use the browser's developer tools / Network panel while signed in as each accoun
 
 Do not paste tokens into command arguments, source files, reports, or chat. Do not use real accounts or personal data.
 
+**Important baseline check:** before running WASP, sign in as Account A and confirm in the browser Network panel that `GET /rest/basket/<ACCOUNT_A_BASKET_ID>` returns HTTP 200 for a non-empty response. Record that exact basket ID and copy the fresh Authorization token from that same successful request (remove only the `Bearer ` prefix). A token from an old session, another account, or another basket can produce HTTP 401 or an invalid baseline. Never share the token with anyone.
+
 For the cross-identity comparison, use Account A's basket ID and compare:
 
 - Owner token: Account A
