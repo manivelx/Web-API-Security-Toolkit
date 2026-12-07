@@ -52,9 +52,16 @@ func CompareObject(ctx context.Context, requester Requester, rawURL, ownerToken,
 	}
 	owner := observe(ownerResponse)
 	if owner.StatusCode < 200 || owner.StatusCode >= 300 {
+		explanation := "The owner identity did not establish a successful baseline; the second identity was not requested."
+		switch owner.StatusCode {
+		case http.StatusUnauthorized:
+			explanation = "The application rejected the owner credential (HTTP 401); the second identity was not requested. Refresh the owner's session and capture a fresh Bearer token from a successful GET of this exact object URL. Also confirm that the supplied object belongs to that owner."
+		case http.StatusForbidden, http.StatusNotFound:
+			explanation = "The owner identity could not access the supplied object (HTTP " + fmt.Sprint(owner.StatusCode) + "); the second identity was not requested. Confirm the object URL and independently verify that this object belongs to the owner account."
+		}
 		return Comparison{
 			Owner: owner, Outcome: "inconclusive",
-			Explanation: "The owner identity did not establish a successful baseline; the second identity was not requested.",
+			Explanation: explanation,
 		}, nil
 	}
 
