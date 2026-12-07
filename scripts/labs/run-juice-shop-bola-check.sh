@@ -35,6 +35,10 @@ if [[ ! "$BASKET_ID" =~ ^[0-9]+$ ]]; then
   exit 1
 fi
 
+echo
+echo "IMPORTANT: Account A must already show HTTP 200 for this exact basket URL in the browser Network panel."
+echo "Copy the fresh Authorization token from that successful GET /rest/basket/<same-ID> request."
+echo "Do not use a token from an old session, another account, or a different basket."
 read -r -s -p "Account A raw Bearer token (input hidden): " WASP_OWNER_TOKEN
 printf '\n'
 read -r -s -p "Account B raw Bearer token (input hidden): " WASP_OTHER_TOKEN
