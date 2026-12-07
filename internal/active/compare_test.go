@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/manivelx/Web-API-Security-Toolkit/internal/netx"
@@ -77,6 +78,10 @@ func TestCompareObjectFailedOwnerBaselineStopsBeforeSecondRequest(t *testing.T) 
 	}
 	if got.Outcome != "inconclusive" || requester.calls != 1 {
 		t.Fatalf("failed baseline should stop after one request: result=%#v calls=%d", got, requester.calls)
+	}
+	if !strings.Contains(got.Explanation, "fresh Bearer token") ||
+		!strings.Contains(got.Explanation, "exact object URL") {
+		t.Fatalf("401 baseline should provide safe, actionable guidance: %q", got.Explanation)
 	}
 }
 
